@@ -1,0 +1,959 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - Pathogen Detail{% endblock %}
+
+{% block extra_head %}
+    <!-- igv.js 3.x 只有一个 JS 文件、不带独立 CSS（npm 包 dist/ 下没有 igv.min.css）。
+         之前这里引的 igv.min.css 在 3.0.2 里并不存在，导致每个详情页都多一次 404；
+         两个库都已下载到 static/vendor/，不再依赖 jsdelivr CDN。 -->
+    <script src="{{ url_for('static', filename='vendor/igv/igv.min.js') }}?v={{ timestamp }}"></script>
+    <!-- JSZip: client-side unzip of the NCBI Datasets package -->
+    <script src="{{ url_for('static', filename='vendor/jszip/jszip.min.js') }}?v={{ timestamp }}"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pathogen_detail.css') }}?v={{ timestamp }}">
+{% endblock %}
+
+{% block content %}
+    <div class="detail-page">
+        {% set pathogen = detail.data[0] if detail.data else none %}
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/pathogens">Pathogens</a>
+            <span class="sep">/</span>
+            <span class="current">{{ (pathogen.get('name') or pathogen.get('LSmicro ID')) if pathogen else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (pathogen.get('name') or 'Pathogen Details') if pathogen else 'Pathogen Details' %}
+                {% set subtitle_parts = [] %}
+                {% if pathogen %}
+                    {% if pathogen.get('LSmicro ID') %}{% set _ = subtitle_parts.append('ID <strong>' ~ pathogen.get('LSmicro ID') ~ '</strong>') %}{% endif %}
+                    {% if pathogen.get('Strain') %}{% set _ = subtitle_parts.append('strain <strong>' ~ pathogen.get('Strain') ~ '</strong>') %}{% endif %}
+                    {% if pathogen.get('Isolation Country') %}{% set _ = subtitle_parts.append(pathogen.get('Isolation Country')) %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+
+                        {% if pathogen %}
+                        <button class="action-btn" id="amrGenesBtn">AMR Genes</button>
+                        <button class="action-btn" id="virulenceFactorsBtn">Virulence Factors</button>
+                        <button class="action-btn" id="epitopesBtn">Epitopes</button>
+                        <button class="action-btn" id="ppiBtn">PPI</button>
+                        {% endif %}
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadMetadataBtn", "label": "Metadata"},
+                        {"id": "downloadGenomeBtn", "label": "Genome (FASTA)"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+
+            {% if pathogen %}
+            {% if pathogen.get('Scientific Name') or pathogen.get('Common Name') or pathogen.get('Health') %}
+            <p class="org-desc">
+                {% if pathogen.get('Scientific Name') %}<em>{{ pathogen.get('Scientific Name') }}</em>{% endif %}
+                {% if pathogen.get('Common Name') %}({{ pathogen.get('Common Name') }}){% endif %}
+                {% if pathogen.get('Health') %} · {{ pathogen.get('Health') }}{% endif %}
+            </p>
+            {% endif %}
+            {% endif %}
+        </section>
+
+        {% if pathogen %}
+        <!-- Key metrics -->
+        {% if pathogen.get('Size') or pathogen.get('GC Content') or pathogen.get('CDS') or pathogen.get('Status') %}
+        <section class="metrics-strip">
+            {% if pathogen.get('Size') %}
+            <div class="metric">
+                <div class="metric-value">{{ pathogen.get('Size') }}<span class="unit">bp</span></div>
+                <div class="metric-label">Genome size</div>
+                {% if pathogen.get('Contigs') %}<div class="metric-note">{{ pathogen.get('Contigs') }} contigs</div>{% endif %}
+            </div>
+            {% endif %}
+            {% if pathogen.get('GC Content') %}
+            <div class="metric">
+                <div class="metric-value">{{ pathogen.get('GC Content') }}<span class="unit">%</span></div>
+                <div class="metric-label">GC content</div>
+            </div>
+            {% endif %}
+            {% if pathogen.get('CDS') %}
+            <div class="metric">
+                <div class="metric-value">{{ pathogen.get('CDS') }}</div>
+                <div class="metric-label">Coding genes</div>
+            </div>
+            {% endif %}
+            {% if pathogen.get('Status') %}
+            <div class="metric">
+                <div class="metric-value is-text">{{ pathogen.get('Status') }}</div>
+                <div class="metric-label">Assembly status</div>
+                {% if pathogen.get('Quality') %}<div class="metric-note">{{ pathogen.get('Quality') }}</div>{% endif %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- Two columns -->
+        <div class="layout">
+            <div class="main-col">
+
+                <!-- § 01 Strain information -->
+                <section class="block">
+                    <h2 class="section-header">Strain Information <span class="count">§ 01 · Strain</span></h2>
+                    <div class="info-grid">
+                        {% if pathogen.get('LSmicro ID') %}
+                        <div class="info-item">
+                            <div class="info-label">LSmicro ID</div>
+                            <div class="info-value">{{ pathogen.get('LSmicro ID') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('name') %}
+                        <div class="info-item">
+                            <div class="info-label">Name</div>
+                            <div class="info-value">{{ pathogen.get('name') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('GenBank Accession') %}
+                        <div class="info-item">
+                            <div class="info-label">GenBank Accession</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/nuccore/{{ pathogen.get('GenBank Accession') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('GenBank Accession') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Assembly Accession') %}
+                        <div class="info-item">
+                            <div class="info-label">Assembly Accession</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/assembly/{{ pathogen.get('Assembly Accession') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('Assembly Accession') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('BioProject Accession') %}
+                        <div class="info-item">
+                            <div class="info-label">BioProject</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/bioproject/{{ pathogen.get('BioProject Accession') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('BioProject Accession') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('BioSample Accession') %}
+                        <div class="info-item">
+                            <div class="info-label">BioSample</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/biosample/{{ pathogen.get('BioSample Accession') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('BioSample Accession') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('SRA Accession') %}
+                        <div class="info-item">
+                            <div class="info-label">SRA</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/sra/{{ pathogen.get('SRA Accession') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('SRA Accession') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- § 02 Taxonomy -->
+                <section class="block">
+                    <h2 class="section-header">Taxonomy <span class="count">§ 02 · Taxonomy</span></h2>
+                    <div class="info-grid">
+                        {% if pathogen.get('Taxonomy ID') %}
+                        <div class="info-item">
+                            <div class="info-label">Taxonomy ID</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ pathogen.get('Taxonomy ID') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('Taxonomy ID') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% for rank in ['Realm', 'Phylum', 'Kingdom', 'Class', 'Order', 'Family', 'Genus', 'Species', 'Strain'] %}
+                            {% if pathogen.get(rank) %}
+                            <div class="info-item">
+                                <div class="info-label">{{ rank }}</div>
+                                <div class="info-value">{{ pathogen.get(rank) }}</div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <!-- § 03 Host -->
+                <section class="block">
+                    <h2 class="section-header">Host <span class="count">§ 03 · Host</span></h2>
+                    <div class="info-grid">
+                        {% if pathogen.get('Host Taxonomy ID') %}
+                        <div class="info-item">
+                            <div class="info-label">Host Taxonomy ID</div>
+                            <div class="info-value">
+                                <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ pathogen.get('Host Taxonomy ID') }}"
+                                    target="_blank" rel="noopener noreferrer">{{ pathogen.get('Host Taxonomy ID') }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Scientific Name') %}
+                        <div class="info-item">
+                            <div class="info-label">Scientific Name</div>
+                            <div class="info-value">{{ pathogen.get('Scientific Name') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Common Name') %}
+                        <div class="info-item">
+                            <div class="info-label">Common Name</div>
+                            <div class="info-value">{{ pathogen.get('Common Name') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Health') %}
+                        <div class="info-item">
+                            <div class="info-label">Health</div>
+                            <div class="info-value">{{ pathogen.get('Health') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Other Clinical') %}
+                        <div class="info-item">
+                            <div class="info-label">Other Clinical</div>
+                            <div class="info-value">{{ pathogen.get('Other Clinical') }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- § 04 Isolation -->
+                <section class="block">
+                    <h2 class="section-header">Isolation <span class="count">§ 04 · Isolation</span></h2>
+                    <div class="info-grid">
+                        {% if pathogen.get('Isolation Source') %}
+                        <div class="info-item">
+                            <div class="info-label">Source</div>
+                            <div class="info-value">{{ pathogen.get('Isolation Source') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Isolation Country') %}
+                        <div class="info-item">
+                            <div class="info-label">Country</div>
+                            <div class="info-value">{{ pathogen.get('Isolation Country') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Isolation Date') %}
+                        <div class="info-item">
+                            <div class="info-label">Date</div>
+                            <div class="info-value">{{ pathogen.get('Isolation Date') }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- § 05 Sequencing -->
+                <section class="block">
+                    <h2 class="section-header">Sequencing <span class="count">§ 05 · Sequencing</span></h2>
+                    <div class="info-grid">
+                        {% if pathogen.get('Status') %}
+                        <div class="info-item">
+                            <div class="info-label">Status</div>
+                            <div class="info-value">{{ pathogen.get('Status') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Quality') %}
+                        <div class="info-item">
+                            <div class="info-label">Quality</div>
+                            <div class="info-value">{{ pathogen.get('Quality') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Platform') %}
+                        <div class="info-item">
+                            <div class="info-label">Platform</div>
+                            <div class="info-value">{{ pathogen.get('Platform') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Depth') %}
+                        <div class="info-item">
+                            <div class="info-label">Depth</div>
+                            <div class="info-value">{{ pathogen.get('Depth') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Method') %}
+                        <div class="info-item">
+                            <div class="info-label">Method</div>
+                            <div class="info-value">{{ pathogen.get('Method') }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- § 06 Assembly statistics -->
+                <section class="block">
+                    <h2 class="section-header">Assembly Statistics <span class="count">§ 06 · Assembly</span></h2>
+                    <div class="info-grid">
+                        {% if pathogen.get('Size') %}
+                        <div class="info-item">
+                            <div class="info-label">Size (bp)</div>
+                            <div class="info-value">{{ pathogen.get('Size') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('GC Content') %}
+                        <div class="info-item">
+                            <div class="info-label">GC Content (%)</div>
+                            <div class="info-value">{{ pathogen.get('GC Content') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('CDS') %}
+                        <div class="info-item">
+                            <div class="info-label">CDS</div>
+                            <div class="info-value">{{ pathogen.get('CDS') }}</div>
+                        </div>
+                        {% endif %}
+                        {% if pathogen.get('Contigs') %}
+                        <div class="info-item">
+                            <div class="info-label">Contigs</div>
+                            <div class="info-value">{{ pathogen.get('Contigs') }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- § 07 AST -->
+                <section class="block">
+                    <h2 class="section-header">
+                        <span>Antimicrobial Susceptibility Testing</span>
+                        <span class="head-actions">
+                            <span class="count">§ 07 · AST</span>
+                            <button class="action-btn" id="downloadAstBtn">Download AST</button>
+                        </span>
+                    </h2>
+                    <div class="table-container">
+                        <table class="data-table" id="interaction-table">
+                            <thead>
+                                <tr>
+                                    <th>Antibiotic</th>
+                                    <th>Measurement</th>
+                                    <th>Sign</th>
+                                    <th>Unit</th>
+                                    <th>Resistance Phenotype</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <tr>
+                                    <td colspan="5" class="loading-message">Loading data...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-controls">
+                        <button id="prevPageBtn" disabled>Prev</button>
+                        <span id="pageInfo">Page 1 of 1</span>
+                        <button id="nextPageBtn" disabled>Next</button>
+                    </div>
+                </section>
+
+                <!-- § 08 Genome browser -->
+                <section class="block">
+                    <h2 class="section-header">Genome Browser <span class="count">§ 08 · Predicted annotation</span></h2>
+                    <div class="gbrowser">
+                        <div class="gbrowser-toolbar">
+                            <span class="gb-region">
+                                <strong>{{ pathogen.get('name') or pathogen.get('LSmicro ID') }}</strong>
+                                {% if pathogen.get('Assembly Accession') %} · {{ pathogen.get('Assembly Accession') }}{% endif %}
+                            </span>
+                            <span class="gb-meta">
+                                <span>LSmicro predicted AMR / VF</span>
+                            </span>
+                        </div>
+                        <div class="gb-stage">
+                            <!-- Status area -->
+                            <div id="igv-status" style="padding:12px; color:var(--color-muted); font-size:12px;">
+                                <span id="igv-status-text">Checking cache…</span>
+                            </div>
+                            <!-- Browser container -->
+                            <div id="igv-container" style="height:420px; display:none;"></div>
+                        </div>
+                        <div class="gb-footer">
+                            <div class="gb-legend">
+                                <span class="legend-item">
+                                    <span class="gb-swatch" style="background:rgb(0,120,200)"></span>Predicted (LSmicro)
+                                </span>
+                                <span class="legend-item" id="ncbi-legend" style="display:none;">
+                                    <span class="gb-swatch" style="background:rgb(200,80,0)"></span>Official (NCBI)
+                                </span>
+                            </div>
+                            <span>Live track · NCBI download on demand</span>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Classification</h3>
+                    <ul class="tree">
+                        {% for rank in ['Realm', 'Phylum', 'Class', 'Order', 'Family', 'Genus', 'Species'] %}
+                            {% if pathogen.get(rank) %}
+                            <li>
+                                <span class="rank">{{ rank }}</span>
+                                <span class="taxon{% if rank == 'Species' %} highlight{% endif %}">{{ pathogen.get(rank) }}</span>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                {% if pathogen.get('Assembly Accession') or pathogen.get('BioProject Accession') or pathogen.get('BioSample Accession') or pathogen.get('Taxonomy ID') %}
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Accessions</h3>
+                    <ul class="side-list">
+                        {% if pathogen.get('LSmicro ID') %}<li><span class="k">LSmicro ID</span><span class="v">{{ pathogen.get('LSmicro ID') }}</span></li>{% endif %}
+                        {% if pathogen.get('Assembly Accession') %}<li><span class="k">Assembly</span><span class="v">{{ pathogen.get('Assembly Accession') }}</span></li>{% endif %}
+                        {% if pathogen.get('GenBank Accession') %}<li><span class="k">GenBank</span><span class="v">{{ pathogen.get('GenBank Accession') }}</span></li>{% endif %}
+                        {% if pathogen.get('BioProject Accession') %}<li><span class="k">BioProject</span><span class="v">{{ pathogen.get('BioProject Accession') }}</span></li>{% endif %}
+                        {% if pathogen.get('BioSample Accession') %}<li><span class="k">BioSample</span><span class="v">{{ pathogen.get('BioSample Accession') }}</span></li>{% endif %}
+                        {% if pathogen.get('Taxonomy ID') %}<li><span class="k">Taxonomy</span><span class="v">{{ pathogen.get('Taxonomy ID') }}</span></li>{% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if pathogen.get('Strain') or pathogen.get('Isolation Source') or pathogen.get('Isolation Country') %}
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Source</h3>
+                    <ul class="side-list">
+                        {% if pathogen.get('Strain') %}<li><span class="k">Strain</span><span class="v">{{ pathogen.get('Strain') }}</span></li>{% endif %}
+                        {% if pathogen.get('Isolation Source') %}<li><span class="k">Source</span><span class="v text">{{ pathogen.get('Isolation Source') }}</span></li>{% endif %}
+                        {% if pathogen.get('Isolation Country') %}<li><span class="k">Country</span><span class="v text">{{ pathogen.get('Isolation Country') }}</span></li>{% endif %}
+                        {% if pathogen.get('Isolation Date') %}<li><span class="k">Date</span><span class="v">{{ pathogen.get('Isolation Date') }}</span></li>{% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if pathogen.get('Assembly Accession') or pathogen.get('GenBank Accession') or pathogen.get('Taxonomy ID') %}
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">External Links</h3>
+                    <ul class="link-list">
+                        {% if pathogen.get('Assembly Accession') %}
+                        <li>
+                            <a href="https://www.ncbi.nlm.nih.gov/assembly/{{ pathogen.get('Assembly Accession') }}" target="_blank" rel="noopener noreferrer">NCBI Assembly</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        {% endif %}
+                        {% if pathogen.get('GenBank Accession') %}
+                        <li>
+                            <a href="https://www.ncbi.nlm.nih.gov/nuccore/{{ pathogen.get('GenBank Accession') }}" target="_blank" rel="noopener noreferrer">NCBI Nucleotide</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        {% endif %}
+                        {% if pathogen.get('Taxonomy ID') %}
+                        <li>
+                            <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ pathogen.get('Taxonomy ID') }}" target="_blank" rel="noopener noreferrer">NCBI Taxonomy</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </aside>
+        </div>
+        {% else %}
+        <div class="empty-message">
+            Pathogen data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json"
+        id="pathogen-data">{%- filter trim -%}{{ detail | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, parseDataScript, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        window.goBack = () => goBack('/pathogens');
+
+        (function () {
+            /* ========== Parse pathogen-data ========== */
+            const data = parseDataScript('pathogen-data');
+
+            /* Use the view column name 'LSmicro ID' as the ID */
+            const id = (data && data['LSmicro ID']) ? data['LSmicro ID'] : null;
+
+            /* ========== Pagination variables ========== */
+            const perPage = 20;
+            let currentPage = 1;
+            let totalPages = 1;
+
+            /* Resistance phenotype → reference pill style */
+            function phenotypePill(value) {
+                const v = (value || '').trim().toUpperCase();
+                if (v.startsWith('S') || v.startsWith('SUSCEPT')) return `<span class="pill pill-s">S</span>`;
+                if (v.startsWith('I') || v.startsWith('INTER')) return `<span class="pill pill-i">I</span>`;
+                if (v.startsWith('R') || v.startsWith('RESIST')) return `<span class="pill pill-r">R</span>`;
+                return value || '-';
+            }
+
+            /* ========== Render rows ========== */
+            function renderRows(rows) {
+                const tbody = document.getElementById('table-body');
+                if (!rows || rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="empty-message">No data found</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = rows.map(item => `
+                    <tr>
+                        <td class="col-name">${item.antibiotic || '-'}</td>
+                        <td class="col-mono">${item.measurement || '-'}</td>
+                        <td class="col-mono">${item.sign || '-'}</td>
+                        <td class="col-mid">${item.unit || '-'}</td>
+                        <td>${phenotypePill(item.resistance_phenotype)}</td>
+                    </tr>`).join('');
+            }
+
+            function updatePagination() {
+                document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+                document.getElementById('prevPageBtn').disabled = (currentPage <= 1);
+                document.getElementById('nextPageBtn').disabled = (currentPage >= totalPages);
+            }
+
+            /* ========== Load AST table ========== */
+            function loadTableData(page) {
+                if (!id) {
+                    document.getElementById('table-body').innerHTML =
+                        `<tr><td colspan="5" class="empty-message">No strain ID available.</td></tr>`;
+                    return;
+                }
+                const tbody = document.getElementById('table-body');
+                tbody.innerHTML = `<tr><td colspan="5" class="loading-message">Loading...</td></tr>`;
+
+                const payload = {
+                    main_table: 'ast',
+                    page: parseInt(page, 10) || 1,
+                    per_page: perPage,
+                    select_fields: [
+                        'ast.antibiotic as antibiotic',
+                        'ast.measurement as measurement',
+                        'ast.measurement_sign as sign',
+                        'ast.measurement_units as unit',
+                        'ast.resistance_phenotype'
+                    ],
+                    conditions: [
+                        { field: 'ast.strain_id', op: '=', value: id }
+                    ],
+                    order_by: 'ast.id ASC',
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                })
+                    .then(r => {
+                        if (!r.ok) return r.text().then(t => { throw new Error(`HTTP ${r.status} - ${t}`); });
+                        return r.json();
+                    })
+                    .then(res => {
+                        if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                        const rows = res.data || [];
+                        totalPages = res.total_pages || 1;
+                        currentPage = res.page || page;
+                        renderRows(rows);
+                        updatePagination();
+                    })
+                    .catch(err => {
+                        console.error('Failed to load AST:', err);
+                        tbody.innerHTML = `<tr><td colspan="5" class="empty-message">Error: ${err.message}</td></tr>`;
+                    });
+            }
+
+            document.getElementById('prevPageBtn').addEventListener('click', () => {
+                if (currentPage > 1) loadTableData(currentPage - 1);
+            });
+            document.getElementById('nextPageBtn').addEventListener('click', () => {
+                if (currentPage < totalPages) loadTableData(currentPage + 1);
+            });
+
+            /* ========== Download Metadata ========== */
+            function downloadMetadata() {
+                if (!id) { alert('ID not found.'); return; }
+                const btn = document.getElementById('downloadMetadataBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                const query = {
+                    main_table: 'strain_detail',
+                    conditions: [{ field: 'LSmicro ID', op: '=', value: id }],
+                    select_fields: [
+                        '*'
+                    ]
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(query)
+                })
+                    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+                    .then(res => {
+                        if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                        const data = res.data || [];
+                        if (data.length === 0) {
+                            alert('No data found for this ID.');
+                            return;
+                        }
+
+                        const headers = Object.keys(data[0]);
+
+                        const rows = data.map(row => headers.map(k => escapeCsvCell(row[k])).join(','));
+                        const csvContent = [headers.join(','), ...rows].join('\n');
+
+                        downloadBlob(`strain_${id}_prediction_details.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+                    })
+                    .catch(err => { console.error(err); alert('Failed to download data: ' + err.message); })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    });
+            }
+
+            document.getElementById('downloadMetadataBtn')?.addEventListener('click', downloadMetadata);
+
+            /* ========== Download genome (NCBI, client-side) ==========
+             * 通过 /genome/<id>/info 取该菌株的 NCBI accession：
+             *  - assembly（GCF_/GCA_）：走 NCBI Datasets API 下载 zip 包，用 JSZip 取出 FASTA
+             *  - nuccore（GenBank）：走 E-utilities efetch 直接取 FASTA
+             * 全程在浏览器内完成，不在服务端中转。
+             */
+            function pickZipMember(zip, patterns) {
+                const names = Object.keys(zip.files).filter(n => !zip.files[n].dir);
+                for (const re of patterns) {
+                    const hit = names.find(n => re.test(n));
+                    if (hit) return hit;
+                }
+                return null;
+            }
+
+            async function fetchAssemblyFasta(accession, annotationType, patterns) {
+                const url = 'https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/'
+                    + encodeURIComponent(accession)
+                    + '/download?include_annotation_type=' + annotationType;
+                const res = await fetch(url);
+                if (!res.ok) {
+                    const err = new Error('NCBI returned HTTP ' + res.status);
+                    err.status = res.status;
+                    throw err;
+                }
+                const zip = await JSZip.loadAsync(await res.arrayBuffer());
+                const name = pickZipMember(zip, patterns);
+                if (!name) throw new Error('No FASTA file found in the NCBI package');
+                return { name, text: await zip.file(name).async('string') };
+            }
+
+            async function fetchNuccoreFasta(accession, rettype) {
+                const url = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore'
+                    + '&id=' + encodeURIComponent(accession)
+                    + '&rettype=' + rettype + '&retmode=text';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('NCBI returned HTTP ' + res.status);
+                const text = await res.text();
+                if (!text.trim().startsWith('>')) {
+                    throw new Error('NCBI returned no FASTA (the record may be unannotated)');
+                }
+                return text;
+            }
+
+            async function downloadGenomeFasta() {
+                if (!id) { alert('Strain ID not found.'); return; }
+
+                const btn = document.getElementById('downloadGenomeBtn');
+                const originalHtml = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = 'Downloading…'; }
+
+                try {
+                    const infoResp = await fetch(`/genome/${encodeURIComponent(id)}/info`);
+                    const info = await infoResp.json().catch(() => null);
+                    if (infoResp.status === 404) {
+                        throw new Error((info && info.error) || 'No NCBI accession available for this strain');
+                    }
+                    if (!infoResp.ok) throw new Error(`HTTP ${infoResp.status} from /genome/${id}/info`);
+                    if (!info || !info.accession) {
+                        throw new Error((info && info.error) || 'No NCBI accession available');
+                    }
+
+                    let text;
+                    let filename;
+
+                    if (info.accession_type === 'assembly') {
+                        const file = await fetchAssemblyFasta(
+                            info.accession, 'GENOME_FASTA',
+                            [/genomic\.fna$/i, /\.fna$/i, /\.(fa|fasta)$/i]);
+                        text = file.text;
+                        filename = file.name.split('/').pop();
+                    } else {
+                        text = await fetchNuccoreFasta(info.accession, 'fasta');
+                        filename = `${info.accession}_genomic.fasta`;
+                    }
+
+                    downloadBlob(filename, text, 'text/plain;charset=utf-8;');
+                } catch (err) {
+                    console.error(err);
+                    const hint = (err.status === 400 || err.status === 404)
+                        ? ' NCBI has no downloadable package for this accession.'
+                        : '';
+                    alert(`Download failed: ${err.message}.${hint}`);
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; }
+                }
+            }
+
+            document.getElementById('downloadGenomeBtn')
+                ?.addEventListener('click', downloadGenomeFasta);
+
+            /* ========== Download AST ========== */
+            document.getElementById('downloadAstBtn')?.addEventListener('click', function () {
+                if (!id) { alert('No strain ID.'); return; }
+                const btn = this;
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                const searchParams = {
+                    main_table: 'ast',
+                    page: 1,
+                    per_page: 2000,
+                    select_fields: [
+                        'pathogen.genome_name as strain_name',
+                        'ast.antibiotic as antibiotic',
+                        'ast.resistance_phenotype as resistance_phenotype',
+                        'ast.measurement as measurement',
+                        'ast.measurement_sign as measurement_sign',
+                        'ast.measurement_units as measurement_units',
+                        'ast.computational_method as computational_method'
+                    ],
+                    conditions: [
+                        { field: 'ast.strain_id', op: '=', value: id }
+                    ],
+                    order_by: 'ast.id ASC',
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(searchParams)
+                })
+                    .then(r => {
+                        if (!r.ok) return r.text().then(t => { throw new Error(`HTTP ${r.status} - ${t}`); });
+                        return r.json();
+                    })
+                    .then(res => {
+                        if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                        const rows = res.data || [];
+                        if (rows.length === 0) { alert('No AST data found for this strain.'); return; }
+
+                        const headers = Object.keys(rows[0]);
+                        const csv = [
+                            headers.join(','),
+                            ...rows.map(row => headers.map(k => escapeCsvCell(row[k])).join(','))
+                        ].join('\n');
+
+                        downloadBlob(`strain_${id}_ast_data.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
+                    })
+                    .catch(err => { console.error(err); alert('Failed to download AST data: ' + err.message); })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    });
+            });
+
+            /* ========== EXPLORE navigation ========== */
+            document.getElementById('amrGenesBtn')?.addEventListener('click', () => window.location.href = `/amr/${id}`);
+            document.getElementById('virulenceFactorsBtn')?.addEventListener('click', () => window.location.href = `/vf/${id}`);
+            document.getElementById('epitopesBtn')?.addEventListener('click', () => window.location.href = `/epitope/${id}`);
+            document.getElementById('ppiBtn')?.addEventListener('click', () => window.location.href = `/ppi/${id}`);
+
+            /* ========== Initial load ========== */
+            if (id) {
+                loadTableData(1);
+            } else {
+                document.getElementById('table-body').innerHTML =
+                    `<tr><td colspan="5" class="empty-message">No strain ID provided.</td></tr>`;
+            }
+        })();
+    </script>
+
+    <!-- ========== Genome Browser (IGV) ========== -->
+    <script>
+    (function () {
+        const strainId = {{ detail.data[0]["LSmicro ID"] | tojson if detail.data else "null" }};
+        if (!strainId) return;
+
+        const statusEl = document.getElementById('igv-status');
+        const statusText = document.getElementById('igv-status-text');
+        const container = document.getElementById('igv-container');
+        const ncbiLegend = document.getElementById('ncbi-legend');
+        const base = `/genome/${encodeURIComponent(strainId)}`;
+
+        function setStatus(html) { statusText.innerHTML = html; }
+
+        // igv.js / JSZip 现在都是本地静态资源。若部署时漏拷 static/vendor 或静态目录没配好，
+        // 这里直接给可读提示，而不是在后面抛 "igv is not defined"。
+        if (typeof igv === 'undefined' || typeof JSZip === 'undefined') {
+            const missing = [typeof igv === 'undefined' ? 'igv.js' : null, typeof JSZip === 'undefined' ? 'jszip' : null].filter(Boolean);
+            setStatus(`<i class="fas fa-exclamation-triangle" style="color:#c00"></i> Genome browser library failed to load (${missing.join(', ')}). Static assets under /static/vendor are missing.`);
+            return;
+        }
+
+        function applyNcbiLegend(show) {
+            if (ncbiLegend) ncbiLegend.style.display = show ? '' : 'none';
+        }
+
+        function firstContigName(fastaText) {
+            const m = fastaText.match(/^>(\S+)/m);
+            return m ? m[1] : null;
+        }
+
+        // Download the NCBI Datasets package and extract FASTA (+ optional GFF).
+        async function downloadAssembly(accession) {
+            const url = `https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/${accession}/download`;
+
+            async function fetchZip(params) {
+                const r = await fetch(`${url}?${params}`);
+                if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+                return r.arrayBuffer();
+            }
+
+            let arrayBuffer;
+            let expectGff = true;
+            try {
+                arrayBuffer = await fetchZip('include_annotation_type=GENOME_FASTA&include_annotation_type=GENOME_GFF');
+            } catch (err) {
+                if (err.status === 400 || err.status === 404) {
+                    // No official annotation for this assembly -> fall back to FASTA only.
+                    expectGff = false;
+                    try {
+                        arrayBuffer = await fetchZip('include_annotation_type=GENOME_FASTA');
+                    } catch (err2) {
+                        // 连 FASTA 都拿不到：多半是该 assembly 在 NCBI 上没有可下载的包。
+                        if (err2.status === 400 || err2.status === 404) {
+                            throw new Error(`NCBI has no downloadable genome package for ${accession}`);
+                        }
+                        throw err2;
+                    }
+                } else {
+                    throw err;
+                }
+            }
+
+            const zip = await JSZip.loadAsync(arrayBuffer);
+            const names = Object.keys(zip.files);
+
+            // FASTA — prefer the *_genomic.fna member.
+            const faNames = names.filter(n => /\.(fna|fa|fasta)$/i.test(n));
+            if (!faNames.length) throw new Error('No FASTA file found in NCBI package');
+            faNames.sort((a, b) => Number(a.toLowerCase().indexOf('genomic') === -1) - Number(b.toLowerCase().indexOf('genomic') === -1));
+            const fastaText = await zip.file(faNames[0]).async('string');
+
+            // GFF — .gff / .gff3 members.
+            let gffText = null;
+            if (expectGff) {
+                const gffNames = names.filter(n => /\.(gff|gff3)$/i.test(n));
+                if (gffNames.length) gffText = await zip.file(gffNames[0]).async('string');
+            }
+
+            return { fastaText: fastaText, gffText: gffText, contig: firstContigName(fastaText) };
+        }
+
+        // nuccore accessions: plain FASTA via E-utilities (no official annotation).
+        async function downloadNuccore(accession) {
+            const r = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=${accession}&rettype=fasta&retmode=text`);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const fastaText = await r.text();
+            return { fastaText: fastaText, gffText: null, contig: firstContigName(fastaText) };
+        }
+
+        async function initIGV(locus, fastaText, gffText) {
+            statusEl.style.display = 'none';
+            container.style.display = 'block';
+
+            const tracks = [{
+                name: 'AMR / VF (Predicted by LSmicro)',
+                url: `${base}/genes.gff3?contig=${encodeURIComponent(locus || '')}`,
+                type: 'annotation',
+                displayMode: 'EXPANDED',
+                height: 140,
+                color: 'rgb(0,120,200)',
+            }];
+
+            if (gffText) {
+                tracks.push({
+                    name: 'NCBI Official Annotation',
+                    url: URL.createObjectURL(new Blob([gffText], { type: 'text/plain' })),
+                    type: 'annotation',
+                    displayMode: 'EXPANDED',
+                    height: 140,
+                    color: 'rgb(200,80,0)',
+                });
+            }
+
+            const options = {
+                reference: {
+                    id: 'lsmicro-' + strainId,
+                    // No indexURL: bacterial genomes are small enough for IGV to
+                    // read the whole FASTA from the blob in memory.
+                    fastaURL: URL.createObjectURL(new Blob([fastaText], { type: 'text/plain' })),
+                },
+                tracks: tracks,
+                locus: locus || undefined,
+                showNavigation: true,
+                showRuler: true,
+            };
+
+            await igv.createBrowser(container, options);
+        }
+
+        (async function main() {
+            try {
+                setStatus('<i class="fas fa-spinner fa-pulse"></i> Downloading genome from NCBI... (first time may take 30s - 3min)');
+
+                // 后端对「没有 NCBI accession」的菌株返回 404 + JSON error。必须显式看状态码：
+                // 之前只解析 JSON，404 会被当成正常响应，Network 里留着一条红 404 没有解释。
+                const infoResp = await fetch(`${base}/info`);
+                if (infoResp.status === 404) {
+                    const payload = await infoResp.json().catch(() => ({}));
+                    setStatus(`<i class="fas fa-exclamation-triangle" style="color:#c00"></i> ${payload.error || 'No NCBI genome accession for this strain.'} Predicted AMR / VF features are still listed above.`);
+                    return;
+                }
+                if (!infoResp.ok) throw new Error(`HTTP ${infoResp.status} from ${base}/info`);
+                const info = await infoResp.json();
+                if (!info.accession) {
+                    setStatus(`<i class="fas fa-exclamation-triangle" style="color:#c00"></i> ${info.error || 'No NCBI genome accession for this strain.'}`);
+                    return;
+                }
+
+                const data = info.accession_type === 'nuccore'
+                    ? await downloadNuccore(info.accession)
+                    : await downloadAssembly(info.accession);
+
+                applyNcbiLegend(!!data.gffText);
+                await initIGV(data.contig, data.fastaText, data.gffText);
+            } catch (err) {
+                console.error(err);
+                setStatus(`<i class="fas fa-exclamation-triangle" style="color:#c00"></i> Download failed: ${err.message || 'unknown error'}`);
+            }
+        })();
+    })();
+    </script>
+{% endblock %}

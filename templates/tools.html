@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LSmicro - Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tools.css') }}?v={{ timestamp }}">
+</head>
+
+<body>
+    {% include "head.html" %}
+
+    <div class="tools-header">
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <span class="current">Tools</span>
+        </nav>
+        <h1>Toolbox</h1>
+    </div>
+
+    <div class="tools-grid">
+
+        <!-- Batch ID Retrieval -->
+        <div class="tool-card">
+            <h3>Download</h3>
+            <p>Download mutiple data (Metadata, AMR Genes, VF ...) base on strains</p>
+            <a href="/tools/download" class="btn-tool primary">Download</a>
+        </div>
+
+        <div class="tool-card">
+            <h3>RGI</h3>
+            <p>This tool annotates antibiotic resistance genes using the CARD database.</p>
+            <a href="https://card.mcmaster.ca/analyze/rgi" class="btn-tool primary">
+                RGI_main</a>
+        </div>
+
+        <div class="tool-card">
+            <h3>VFDB BLAST</h3>
+            <p>Perform BLAST search against the Virulence Factor Database (VFDB) to identify potential virulence genes
+                in your sequences.</p>
+            <a href="https://www.mgc.ac.cn/VFs/search_VFs.htm" target="_blank" class="btn-tool primary">
+                Go to VFDB BLAST
+            </a>
+        </div>
+
+        <div class="tool-card">
+            <h3>EvoTree</h3>
+            <p>Upload assembled genomes to place them against the reference database and get a ready-to-explore phylogenetic tree.</p>
+            <a href="/tools/evotree" class="btn-tool primary">Launch EvoTree</a>
+        </div>
+
+        <div class="tool-card">
+            <h3>AMP Models</h3>
+            <p>Curated 2023–2026 deep learning and protein language model studies covering antimicrobial peptide de novo
+                design, activity prediction and reviews of the field.</p>
+            <a href="/tools/amp_models" target="_blank" class="btn-tool primary">
+                View All Models
+            </a>
+        </div>
+
+    </div>
+
+    </body>
+
+</html>

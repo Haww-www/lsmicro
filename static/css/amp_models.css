@@ -1,0 +1,209 @@
+.amp-page-header {
+    max-width: 1180px;
+    margin: 32px auto 30px;
+    padding: 0 24px;
+    text-align: center;
+}
+
+.amp-page-header h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.amp-page-header p {
+    color: var(--color-ink-2);
+    font-size: 1.1rem;
+    opacity: 0.8;
+}
+
+.amp-list {
+    max-width: 1180px;
+    margin: 0 auto 60px;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+/* 标签筛选按钮：与全站 chip 同一语言 */
+.amp-filter {
+    max-width: 1180px;
+    margin: 0 auto 30px;
+    padding: 0 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.amp-filter .filter-btn {
+    padding: 6px 14px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--color-ink-2);
+    background: transparent;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.amp-filter .filter-btn:hover {
+    color: var(--color-ink);
+    border-color: var(--color-ink);
+}
+
+.amp-filter .filter-btn.active {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+}
+
+/* 卡片标签徽标 */
+.tool-card h3 .card-tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    white-space: nowrap;
+}
+
+/* 筛选时隐藏卡片（.tool-card 的 display:flex 会覆盖 hidden 的默认样式） */
+.tool-card[hidden] {
+    display: none;
+}
+
+.tool-card {
+    background: var(--color-paper);
+    border-radius: var(--radius);
+    padding: 28px 30px 24px;
+    border: 1px solid var(--color-rule);
+    box-shadow: none;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+}
+
+.tool-card:hover {
+    border-color: var(--color-ink-2);
+}
+
+.tool-card .card-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px 30px;
+}
+
+.tool-card .card-content {
+    flex: 1;
+    min-width: 200px;
+}
+
+.tool-card h3 {
+    font-size: 1.3rem;
+    color: var(--shadow);
+    margin: 0 0 6px 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+
+.tool-card .model-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: 0.88rem;
+    color: var(--color-ink-2);
+    margin-bottom: 12px;
+}
+
+.tool-card .model-meta a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.tool-card .model-meta a:hover {
+    text-decoration: underline;
+}
+
+.tool-card p {
+    color: var(--color-ink-2);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin: 0 0 18px 0;
+}
+
+.tool-card .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 4px;
+    border-top: 1px solid var(--color-rule-soft);
+    padding-top: 18px;
+}
+
+.tool-card .btn-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: var(--radius);
+    border: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    background: var(--bg-light);
+    color: var(--color-ink);
+    border: 1px solid transparent;
+}
+
+.tool-card .btn-tool.primary {
+    background: var(--secondary);
+    color: white;
+}
+
+.tool-card .btn-tool.primary:hover {
+    background: var(--shadow);
+    transform: scale(1.02);
+}
+
+.tool-card .btn-tool.outline {
+    background: transparent;
+    border-color: var(--color-rule);
+}
+
+.tool-card .btn-tool.outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+@media (max-width: 600px) {
+    .tool-card .card-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .amp-page-header h1 {
+        font-size: 30px;
+    }
+}

@@ -1,0 +1,132 @@
+.tools-header {
+    max-width: 1180px;
+    margin: 32px auto 30px;
+    padding: 0 24px;
+    text-align: center;
+}
+
+.tools-header h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.tools-header p {
+    color: var(--color-ink-2);
+    font-size: 1.1rem;
+    opacity: 0.8;
+}
+
+/* 工具卡片网格 */
+.tools-grid {
+    max-width: 1180px;
+    margin: 0 auto 60px;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 28px;
+}
+
+.tool-card {
+    background: var(--color-paper);
+    border-radius: var(--radius);
+    padding: 28px 22px 24px;
+    border: 1px solid var(--color-rule);
+    box-shadow: none;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+.tool-card:hover {
+    border-color: var(--color-ink-2);
+}
+
+.tool-card h3 {
+    font-size: 1.25rem;
+    color: var(--shadow);
+    margin: 0 0 10px 0;
+    font-weight: 600;
+}
+
+.tool-card p {
+    color: var(--color-ink-2);
+    font-size: 0.92rem;
+    line-height: 1.6;
+    flex-grow: 1;
+    margin: 0 0 20px 0;
+}
+
+.tool-card .badge-coming {
+    background: var(--color-bg-alt);
+    color: var(--color-muted);
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: var(--radius-sm);
+    letter-spacing: 0.5px;
+    display: inline-block;
+    margin-bottom: 14px;
+    align-self: flex-start;
+}
+
+.tool-card .btn-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: var(--radius);
+    border: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    background: var(--bg-light);
+    color: var(--shadow);
+    border: 1px solid transparent;
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+.tool-card .btn-tool.primary {
+    background: var(--shadow);
+    color: white;
+}
+
+.tool-card .btn-tool.primary:hover {
+    background: var(--secondary);
+    transform: scale(1.02);
+}
+
+.tool-card .btn-tool.outline {
+    background: transparent;
+    border-color: var(--color-rule);
+}
+
+.tool-card .btn-tool.outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.tool-card .btn-tool:disabled,
+.tool-card .btn-tool.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    .tools-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .tools-header h1 {
+        font-size: 30px;
+    }
+}

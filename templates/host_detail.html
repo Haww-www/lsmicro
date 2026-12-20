@@ -1,0 +1,219 @@
+{% extends "base_host.html" %}
+
+{% block title %}LSmicro - {{ host.name }}{% endblock %}
+
+{% block head_scripts %}
+    <script src="{{ url_for('static', filename='vendor/echarts/echarts.min.js') }}?v={{ timestamp }}"></script>
+{% endblock %}
+
+{% block content %}
+    <div class="detail-page">
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/host">Hosts</a>
+            <span class="sep">/</span>
+            <span class="current">{{ host.name }}</span>
+        </nav>
+
+        <!-- Page header：左侧标题信息 + 右侧地图（与首页 hero 版式一致） -->
+        <section class="page-header">
+            <div class="header-split">
+                <div class="header-text">
+                    <div class="header-top">
+                        <div class="org-name-block">
+                            <h1 class="org-name">{{ host.name }}</h1>
+                            <p class="org-strain">
+                                <em>{{ host.scientific_name }}</em> · TaxID <strong>{{ host.taxon_id }}</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="org-desc">{{ host.intro }}</p>
+                </div>
+
+                <div class="header-map">
+                    <div class="map-frame">
+                        <div id="map" data-host-op="{{ host_condition.op }}"
+                             data-host-value="{{ host_condition.value }}"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key metrics -->
+        <section class="metrics-strip is-three">
+            <div class="metric">
+                <div class="metric-value">{{ "{:,}".format(strains) }}</div>
+                <div class="metric-label">Strains</div>
+                <div class="metric-note">Genomes indexed for this host</div>
+            </div>
+            <div class="metric">
+                <div class="metric-value">{{ "{:,}".format(species_total) }}</div>
+                <div class="metric-label">Species</div>
+                <div class="metric-note">Distinct species recovered</div>
+            </div>
+            <div class="metric">
+                <div class="metric-value">{{ "{:,}".format(zoonotic_strains) }}</div>
+                <div class="metric-label">Zoonotic strains</div>
+                <div class="metric-note">{{ "{:,}".format(zoonoses_total) }} zoonotic species</div>
+            </div>
+        </section>
+
+        <!-- Two columns -->
+        <div class="layout">
+            <div class="main-col">
+
+                <!-- § 01 Species recovered from this host -->
+                <section class="block">
+                    <h2 class="section-header">Related species <span class="count">§ 01 · Species</span></h2>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Species</th>
+                                    <th class="col-num">Strains</th>
+                                    <th class="col-num">Share</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in species_rows %}
+                                <tr>
+                                    <td class="col-name"><em>{{ row.name }}</em></td>
+                                    <td class="col-num">{{ "{:,}".format(row.value) }}</td>
+                                    <td class="col-num">{{ "%.1f"|format(row.share) }}%</td>
+                                    <td class="col-link">
+                                        <a href="/pathogens" data-search-genome="{{ row.name }}"
+                                           data-host-op="{{ host_condition.op }}"
+                                           data-host-value="{{ host_condition.value }}" class="row-link"
+                                           aria-label="View strains from this host">→</a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="empty-message">No species records for this host.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="host-note">
+                        {% if species_total > species_rows | length %}
+                            Showing the top {{ species_rows | length }} of {{ "{:,}".format(species_total) }} species,
+                        {% else %}
+                            {{ "{:,}".format(species_total) }} species in total,
+                        {% endif %}
+                        ranked by strain count. Click an arrow to list all strains of that species
+                        isolated from {{ host.name | lower }}.
+                    </p>
+                </section>
+
+                <!-- § 02 Zoonotic pathogens -->
+                <section class="block">
+                    <h2 class="section-header">Zoonotic pathogens <span class="count">§ 02 · Zoonoses</span></h2>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Pathogen</th>
+                                    <th class="col-num">Strains</th>
+                                    <th class="col-num">Share</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in zoonoses_rows %}
+                                <tr>
+                                    <td class="col-name"><em>{{ row.name }}</em></td>
+                                    <td class="col-num">{{ "{:,}".format(row.value) }}</td>
+                                    <td class="col-num">{{ "%.1f"|format(row.share) }}%</td>
+                                    <td class="col-link">
+                                        <a href="/pathogens" data-search-genome="{{ row.name }}"
+                                           data-host-op="{{ host_condition.op }}"
+                                           data-host-value="{{ host_condition.value }}" data-host-zoonosis="1"
+                                           class="row-link" aria-label="View zoonotic strains from this host">→</a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="empty-message">No zoonotic records for this host.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="host-note">
+                        Zoonotic species recovered from {{ host.name | lower }} hosts. Share is calculated
+                        against the {{ "{:,}".format(zoonotic_strains) }} zoonotic strains of this host.
+                        Click an arrow to list the zoonotic strains of that species isolated from
+                        {{ host.name | lower }}.
+                    </p>
+                </section>
+
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Host profile</h3>
+                    <ul class="side-list">
+                        <li><span class="k">Common name</span><span class="v">{{ host.name }}</span></li>
+                        <li><span class="k">Scientific name</span><span class="v text"><em>{{ host.scientific_name }}</em></span></li>
+                        <li><span class="k">Taxonomy ID</span><span class="v">{{ host.taxon_id }}</span></li>
+                        <li><span class="k">Group</span><span class="v">{{ host.group }}</span></li>
+                    </ul>
+                </div>
+
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Browse</h3>
+                    <ul class="link-list">
+                        <li>
+                            <a href="/pathogens" data-host-op="{{ host_condition.op }}"
+                               data-host-value="{{ host_condition.value }}">All strains of this host</a>
+                        </li>
+                        <li>
+                            <a href="/pathogens" data-host-op="{{ host_condition.op }}"
+                               data-host-value="{{ host_condition.value }}" data-host-zoonosis="1">Zoonotic strains of this host</a>
+                        </li>
+                        <li>
+                            <a href="/pathogens?zoonosis=1">All zoonotic strains</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Other hosts</h3>
+                    <ul class="link-list">
+                        {% for other in other_hosts %}
+                        <li>
+                            <a href="/host/{{ other.slug }}">{{ other.name }}</a>
+                        </li>
+                        {% endfor %}
+                        <li>
+                            <a href="/host">All hosts</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">External link</h3>
+                    <ul class="link-list">
+                        <li>
+                            <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id={{ host.taxon_id }}"
+                               target="_blank" rel="noopener noreferrer">NCBI Taxonomy</a>
+                            <span class="ext">↗</span>
+                        </li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+
+    </div>
+{% endblock %}

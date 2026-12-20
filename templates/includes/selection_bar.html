@@ -1,0 +1,17 @@
+{# ============================================================
+   列表页勾选下载工具条
+   与 static/js/shared/Selection.js + TableRender 的勾选列配套：
+     · 显示已选条数 / 清除 / 全选当前条件（上限 10000）
+     · Download selected 下载内容与 Tools → Batch Download 完全一致
+   由各列表页在 result_meta 之后 include
+   ============================================================ #}
+<div class="selection-bar" id="selection-bar">
+    <span class="selection-count"><strong data-selection-count>0</strong> selected</span>
+    <button type="button" class="selection-link" data-selection-all hidden
+            title="Select every record matching the current search and filters (up to 10,000)">Select all matching</button>
+    <button type="button" class="selection-link" data-selection-clear hidden
+            title="Clear the current selection">Clear</button>
+    <span class="selection-msg" data-selection-msg role="status" aria-live="polite"></span>
+    <button type="button" class="selection-download" data-selection-download disabled
+            title="Download the selected rows (same columns as Tools → Batch Download)">Download selected</button>
+</div>

@@ -1,0 +1,56 @@
+/* ============================================================
+   tokens.css —— 全局设计 token（CSS 自定义属性）
+   全站唯一的 :root 定义。
+
+   已按 风格参考/ 的学术风重写，不再保留原浅蓝主题。
+   ============================================================ */
+:root {
+    /* ---------- 学术风 · 基础色 ---------- */
+    --color-ink:       #1a2332;   /* 主文字 / 深藏青 */
+    --color-ink-2:     #4a5568;   /* 次级文字 */
+    --color-muted:     #718096;   /* 弱化文字 */
+    --color-rule:      #d9dee5;   /* 分隔线 / 边框 */
+    --color-rule-soft: #eef1f4;   /* 更浅的分隔线 */
+    --color-paper:     #ffffff;   /* 卡片 / 面板底色 */
+    --color-bg:        #f7f7f5;   /* 页面底色 */
+    --color-bg-alt:    #f2f3f5;   /* 次级底色（悬停 / 条纹） */
+
+    --accent:          #8b2e2e;   /* 强调色 · 砖红 */
+    --accent-soft:     #f4e9e9;   /* 强调色的浅底 */
+
+    /* ---------- 字体 ---------- */
+    --font-sans:  "Inter", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-serif: "Source Serif 4", Georgia, "Noto Serif SC", "Songti SC", serif;
+    --font-mono:  "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    /* ---------- 圆角（学术风：小圆角 / 近直角） ---------- */
+    --radius-sm: 2px;
+    --radius:    3px;
+    --radius-lg: 4px;
+
+    /* ============================================================
+       兼容别名 token
+       仍被尚未逐页重构的样式表引用
+       （page.css / detail.css / home.css / download.css / blast.css，
+         以及 about.css / tools.css / amp_models.css）。
+       别名按「角色」映射到学术色，而非照搬参考稿的 ink 映射——
+       原因：这些旧组件把 --primary 当作浅色填充、--shadow 当作深色文字
+       成对使用；若把 --primary 直接映为深墨色会导致页面出现「深底深字」不可读，
+       而相关文件本阶段不允许改动。
+       ============================================================ */
+    --background: var(--color-bg);
+    --primary:    var(--color-rule);      /* 原「浅色主填充」→ 学术浅灰（选中/主色块） */
+    --secondary:  var(--color-ink-2);     /* 原「强调 / 悬停填充」→ 次级灰 */
+    --shadow:     var(--color-ink);       /* 原「深色文字 / 边框」→ 主墨色 */
+    --bg-light:   var(--color-bg-alt);    /* 原「极浅底」→ 次级底色 */
+
+    /* 列表页 / 下载页共用设计 token（同步去蓝、收敛圆角） */
+    --page-radius: var(--radius);
+    --page-radius-lg: var(--radius-lg);
+    --page-border: var(--color-rule);
+    --page-border-hover: var(--color-ink-2);
+    --page-bg-soft: var(--color-bg-alt);
+    --page-bg-hover: var(--color-bg-alt);
+    --page-text-soft: var(--color-muted);
+    --page-focus-ring: rgba(26, 35, 50, 0.12);
+}

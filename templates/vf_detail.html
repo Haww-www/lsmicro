@@ -1,0 +1,275 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - VF Details{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/viz.css') }}?v={{ timestamp }}">
+{% endblock %}
+
+{% block content %}
+    <div class="detail-page" id="vfViz" data-vf-id="{{ detail.data[0].id if detail.data else '' }}">
+        {% set vf = detail.data[0] if detail.data else none %}
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/vf">Virulence</a>
+            <span class="sep">/</span>
+            <span class="current">{{ vf.id if vf else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (vf.gene or 'Virulence Factor') if vf else 'Virulence Factor Details' %}
+                {% set subtitle_parts = [] %}
+                {% if vf %}
+                    {% if vf.vfg_id %}{% set _ = subtitle_parts.append('VFG <strong>' ~ vf.vfg_id ~ '</strong>') %}{% endif %}
+                    {% if vf.vf_name %}{% set _ = subtitle_parts.append(vf.vf_name) %}{% endif %}
+                    {% if vf.strain_id %}{% set _ = subtitle_parts.append('strain <strong>' ~ vf.strain_id ~ '</strong>') %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+
+                        {% if vf and vf.strain_id and vf.id %}
+                        <a href="/pathogens/detail/{{ vf.strain_id }}" class="action-btn" id="sourceStrainBtn">
+                            Source Strain
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadMetadataBtn", "label": "Prediction Details"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+        </section>
+
+        {% if vf %}
+        <!-- § 01 Virulence information -->
+        <section class="block">
+            <h2 class="section-header">Virulence <span class="count">§ 01 · Virulence</span></h2>
+            <div class="info-grid">
+                {% if vf.gene %}
+                <div class="info-item">
+                    <div class="info-label">Gene Name</div>
+                    <div class="info-value">{{ vf.gene }} ({{vf.vfg_id}})</div>
+                </div>
+                {% endif %}
+                {% if vf.start is not none %}
+                <div class="info-item">
+                    <div class="info-label">Start</div>
+                    <div class="info-value">{{ vf.start }}</div>
+                </div>
+                {% endif %}
+                {% if vf.end is not none %}
+                <div class="info-item">
+                    <div class="info-label">End</div>
+                    <div class="info-value">{{ vf.end }}</div>
+                </div>
+                {% endif %}
+                {% if vf.length is not none %}
+                <div class="info-item">
+                    <div class="info-label">Predict Length</div>
+                    <div class="info-value">{{ vf.length }}</div>
+                </div>
+                {% endif %}
+                {% if vf.vf_name is not none %}
+                <div class="info-item">
+                    <div class="info-label">Virulence Factor</div>
+                    <div class="info-value">{{ vf.vf_name }} ({{vf.vf_id}})</div>
+                </div>
+                {% endif %}
+                {% if vf.vfc_name is not none %}
+                <div class="info-item">
+                    <div class="info-label">Virulence Factor Category</div>
+                    <div class="info-value">{{ vf.vfc_name }} ({{vf.vfc_id}})</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 02 Prediction method -->
+        <section class="block">
+            <h2 class="section-header">Predict Method <span class="count">§ 02 · Method</span></h2>
+            <div class="info-grid">
+                {% if vf.source is not none %}
+                <div class="info-item">
+                    <div class="info-label">Method</div>
+                    <div class="info-value">{{ vf.source }}</div>
+                </div>
+                {% endif %}
+                {% if vf.pident is not none %}
+                <div class="info-item">
+                    <div class="info-label">Percent Identity</div>
+                    <div class="info-value">{{ vf.pident }}</div>
+                </div>
+                {% endif %}
+                {% if vf.bitscore is not none %}
+                <div class="info-item">
+                    <div class="info-label">Bit score</div>
+                    <div class="info-value">{{ vf.bitscore }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 03 Prevalence by host -->
+        <section class="block">
+            <h2 class="section-header">Prevalence by host
+                <span class="head-actions">
+                    <span class="viz-seg" id="prevScale">
+                        <button type="button" data-s="log" class="on">log</button><button type="button" data-s="lin">linear</button>
+                    </span>
+                    <span class="count">§ 03 · Host</span>
+                </span>
+            </h2>
+            <p class="viz-desc">
+                Distribution of the same virulence factor (VFG) across the whole database: how many
+                predictions, how many strains, and which hosts they come from. Bars use a log scale so
+                hosts with very different counts stay comparable; the host of this strain is highlighted
+                in red.
+            </p>
+            <div class="metrics-strip viz-kpis" id="prevKpis"></div>
+            <div class="viz-bars" id="hostBars"><div class="viz-loading">Loading…</div></div>
+            <div class="viz-foot" id="prevFoot"></div>
+        </section>
+
+        <!-- § 04 Strain virulence profile -->
+        <section class="block">
+            <h2 class="section-header">Strain virulence profile <span class="count">§ 04 · Strain</span></h2>
+            <p class="viz-desc">
+                Composition of this strain's predicted virulence factors by VFDB category. Small strains
+                are shown in full; larger ones keep the top 6 categories and group the rest. The category
+                of the current gene is outlined in accent red.
+            </p>
+            <div class="viz-donut">
+                <svg id="profDonut" viewBox="0 0 132 132" role="img" aria-label="Virulence factor composition by category"></svg>
+                <div class="viz-res-legend" id="profLegend"></div>
+            </div>
+            <div class="viz-foot" id="profFoot"></div>
+        </section>
+
+        <!-- § 05 Source -->
+        <section class="block">
+            <h2 class="section-header">Source Information <span class="count">§ 05 · Source</span></h2>
+            <div class="info-grid">
+                {% if vf.strain_id %}
+                <div class="info-item">
+                    <div class="info-label">Strain ID</div>
+                    <div class="info-value">
+                        <a href="/pathogens/detail/{{ vf.strain_id }}">{{ vf.strain_id }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                {% if vf.source_strain %}
+                <div class="info-item">
+                    <div class="info-label">Source Strain</div>
+                    <div class="info-value">{{ vf.source_strain }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% else %}
+        <div class="empty-message">
+            VF data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json" id="vf-data">{%- filter trim -%}{{ detail | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, parseDataScript, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        // Go back to the previous page
+        window.goBack = () => goBack('/vf');
+
+        (function () {
+            // Parse VF data
+            const vfData = parseDataScript('vf-data');
+
+            const vfId = (vfData && vfData.id) ? vfData.id : null;
+            // If strain_id already exists on the page for navigation, it need not be fetched again in JS, but the download requires amrId
+
+            // Download Prediction Details (JSON)
+            function downloadMetadata() {
+                if (!vfId) {
+                    alert('VF ID not found.');
+                    return;
+                }
+
+                const btn = document.getElementById('downloadMetadataBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                const query = {
+                    main_table: 'vf_detail',
+                    conditions: [{ field: 'id', op: '=', value: vfId }],
+                    select_fields: ['vf_detail.*']
+                };
+                const order = [
+                    'id', 'vf_name', 'gene', 'vf_id',
+                    'start', 'end',
+                    'length', 'pident', 'qcovhsp', 'bitscore',
+                    'vfg_id', 'vf_desc',
+                    'vfc_id', 'vfc_name',
+                    'source', 'strain_id', 'source_strain'
+                ];
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(query)
+                })
+                    .then(response => {
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    })
+                    .then(res => {
+                        if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                        const data = res.data || [];
+                        if (data.length === 0) {
+                            alert('No data found for this VF ID.');
+                            return;
+                        }
+
+                        //console.log(data)
+
+                        // ----- Convert data to CSV -----
+                        // 1. Extract all field names (based on the first record)
+                        const headers = order;
+                        // 2. Build CSV rows
+                        const rows = data.map(row =>
+                            headers.map(field => escapeCsvCell(row[field])).join(',')
+                        );
+                        const csvContent = [headers.join(','), ...rows].join('\n');
+
+                        // 3. Download CSV
+                        downloadBlob(`vf_${vfId}_prediction_details.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+                    })
+                    .catch(error => {
+                        console.error('Download failed:', error);
+                        alert('Failed to download data: ' + error.message);
+                    })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    });
+            }
+
+            // Bind download button
+            document.getElementById('downloadMetadataBtn')?.addEventListener('click', downloadMetadata);
+        })();
+
+    </script>
+    <script type="module" src="/static/js/pages/vf_detail_viz.js?v={{ timestamp }}"></script>
+{% endblock %}

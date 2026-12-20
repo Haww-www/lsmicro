@@ -1,0 +1,17 @@
+<section class="search-bar-wrap">
+    <div id="search" class="search-bar">
+        <label class="search-scope">
+            <span class="search-scope-label">Search in</span>
+            <select id="search-select">
+                {% for value, label in options %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <input type="text" id="search-input" class="search-input"
+            placeholder="{{ placeholder | default('Input keyword ...') }}" autocomplete="off" spellcheck="false">
+        <button type="button" id="search-btn" class="search-submit">
+            <span class="search-icon" aria-hidden="true"></span>Search
+        </button>
+    </div>
+</section>

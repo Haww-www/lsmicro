@@ -1,0 +1,285 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - Epitope Details{% endblock %}
+
+{% block content %}
+    <div class="detail-page">
+        {% set data = detail.data[0] if detail.data else none %}
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/epitope">Epitopes</a>
+            <span class="sep">/</span>
+            <span class="current">{{ data.id if data else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (data.protein_name or 'Epitope') if data else 'Epitope Details' %}
+                {% set subtitle_parts = [] %}
+                {% if data %}
+                    {% if data.protein_accession %}{% set _ = subtitle_parts.append('accession <strong>' ~ data.protein_accession ~ '</strong>') %}{% endif %}
+                    {% if data.start is not none and data.end is not none %}{% set _ = subtitle_parts.append('residues <strong>' ~ data.start ~ '–' ~ data.end ~ '</strong>') %}{% endif %}
+                    {% if data.species %}{% set _ = subtitle_parts.append(data.species) %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+
+                        {% if data and data.taxon_id %}
+                        <a href="/pathogens/{{ data.taxon_id }}" class="action-btn" id="sourceStrainBtn">
+                            Source Species
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadMetadataBtn", "label": "Details"},
+                        {"id": "downloadProteinBtn", "label": "Epitope Sequence"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+        </section>
+
+        {% if data %}
+        <!-- § 01 Epitope information -->
+        <section class="block">
+            <h2 class="section-header">Epitope Information <span class="count">§ 01 · Epitope</span></h2>
+            <div class="info-grid">
+                {% if data.protein_name %}
+                <div class="info-item">
+                    <div class="info-label">Protein Name</div>
+                    <div class="info-value">{{ data.protein_name }}</div>
+                </div>
+                {% endif %}
+                {% if data.protein_ncbi_id %}
+                <div class="info-item">
+                    <div class="info-label">NCBI ID</div>
+                    <div class="info-value">
+                        <a href="https://www.ncbi.nlm.nih.gov/protein/{{ data.protein_ncbi_id }}" target="_blank" rel="noopener noreferrer">{{
+                            data.protein_ncbi_id }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                {% if data.protein_accession %}
+                <div class="info-item">
+                    <div class="info-label">Accession</div>
+                    <div class="info-value">
+                        <a href="https://www.uniprot.org/uniprot/{{ data.protein_accession }}" target="_blank" rel="noopener noreferrer">{{
+                            data.protein_accession }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                {% if data.start %}
+                <div class="info-item">
+                    <div class="info-label">Start</div>
+                    <div class="info-value">{{ data.start }}</div>
+                </div>
+                {% endif %}
+                {% if data.end is not none %}
+                <div class="info-item">
+                    <div class="info-label">End</div>
+                    <div class="info-value">{{ data.end }}</div>
+                </div>
+                {% endif %}
+                {% if data.total_assay %}
+                <div class="info-item">
+                    <div class="info-label">Total Assay</div>
+                    <div class="info-value">{{ data.total_assay }}</div>
+                </div>
+                {% endif %}
+                {% if data.bcell_assay %}
+                <div class="info-item">
+                    <div class="info-label">B-cell Assay</div>
+                    <div class="info-value">{{ data.bcell_assay }}</div>
+                </div>
+                {% endif %}
+                {% if data.tcell_assay %}
+                <div class="info-item">
+                    <div class="info-label">T-cell Assay</div>
+                    <div class="info-value">{{ data.tcell_assay }}</div>
+                </div>
+                {% endif %}
+                {% if data.mhc_assay %}
+                <div class="info-item">
+                    <div class="info-label">MHC Assay</div>
+                    <div class="info-value">{{ data.mhc_assay }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 02 Source -->
+        <section class="block">
+            <h2 class="section-header">Source Information <span class="count">§ 02 · Source</span></h2>
+            <div class="info-grid">
+                {% if data.taxon_id %}
+                <div class="info-item">
+                    <div class="info-label">Taxon ID</div>
+                    <div class="info-value">{{ data.taxon_id }}</div>
+                </div>
+                {% endif %}
+                {% if data.species %}
+                <div class="info-item">
+                    <div class="info-label">Source Species</div>
+                    <div class="info-value">{{ data.species }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% else %}
+        <div class="empty-message">
+            Epitope data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json" id="epitope-data">{%- filter trim -%}{{ detail | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, parseDataScript, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        window.goBack = () => goBack('/epitope');
+
+        (function () {
+            // Parse epitope data
+            const epitopeData = parseDataScript('epitope-data');
+
+            // Correctly get epitope_id
+            const epitopeId = (epitopeData && epitopeData.id) ? epitopeData.id : null;
+
+            // ========== Download Prediction Details (CSV) ==========
+            function downloadMetadata() {
+                if (!epitopeId) {
+                    alert('Epitope ID not found.');
+                    return;
+                }
+
+                const btn = document.getElementById('downloadMetadataBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                const query = {
+                    main_table: 'epitope',
+                    conditions: [{ field: 'id', op: '=', value: epitopeId }],
+                    joins: [{ table: 'taxon_rank', type: 'left', on: 'taxon_rank.ncbi_taxon_id = epitope.taxon_id' }],
+                    select_fields: ['taxon_rank.species', 'taxon_rank.genus', 'epitope.*']
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(query)
+                })
+                    .then(response => {
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    })
+                    .then(res => {
+                        if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                        const data = res.data || [];
+                        if (data.length === 0) {
+                            alert('No data found for this Epitope ID.');
+                            return;
+                        }
+
+                        // --- Build CSV ---
+                        // 1. Get all field names (using the keys of the first record)
+                        const headers = Object.keys(data[0]);
+                        // 2. Escape field values (handle commas, quotes, newlines)
+                        // 3. Build row data
+                        const rows = data.map(row =>
+                            headers.map(key => escapeCsvCell(row[key])).join(',')
+                        );
+                        // 4. Concatenate the CSV string (add a BOM for Unicode support)
+                        const csvContent = [headers.join(','), ...rows].join('\n');
+
+                        // Download
+                        downloadBlob(`epitope_${epitopeId}_details.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+                    })
+                    .catch(error => {
+                        console.error('Download failed:', error);
+                        alert('Failed to download data: ' + error.message);
+                    })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    });
+            }
+
+            // ========== Download Epitope Sequence (FASTA) ==========
+            function downloadProtein() {
+                if (!epitopeId) {
+                    alert('Epitope ID not found.');
+                    return;
+                }
+
+                const btn = document.getElementById('downloadProteinBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                // Note: the table name should be epitope_seq (spelling corrected)
+                const query = {
+                    main_table: 'epitope',
+                    conditions: [{ field: 'id', op: '=', value: epitopeId }],
+                    select_fields: ['id', 'sequence']
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(query)
+                })
+                    .then(response => {
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    })
+                    .then(res => {
+                        if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                        const data = res.data || [];
+                        if (data.length === 0) {
+                            alert('No epitope sequence found for this Epitope ID.');
+                            return;
+                        }
+                        const row = data[0];
+                        const seqId = row.epitope_id || epitopeId;
+                        let sequence = row.sequence || '';
+                        if (!sequence) {
+                            alert('Sequence is empty.');
+                            return;
+                        }
+
+                        // Format as FASTA (80 characters per line)
+                        const fastaHeader = `>${seqId}`;
+                        const formattedSeq = sequence.match(/.{1,80}/g).join('\n');
+                        const fastaContent = fastaHeader + '\n' + formattedSeq;
+
+                        downloadBlob(`epitope_${seqId}.fasta`, fastaContent, 'text/plain;charset=utf-8');
+                    })
+                    .catch(error => {
+                        console.error('Download failed:', error);
+                        alert('Failed to download sequence: ' + error.message);
+                    })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    });
+            }
+
+            // Bind download buttons
+            document.getElementById('downloadMetadataBtn')?.addEventListener('click', downloadMetadata);
+            document.getElementById('downloadProteinBtn')?.addEventListener('click', downloadProtein);
+
+        })();
+    </script>
+{% endblock %}

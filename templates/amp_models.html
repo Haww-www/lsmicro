@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LSmicro - AMP Models</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/amp_models.css') }}?v={{ timestamp }}">
+</head>
+
+<body>
+    {% include "head.html" %}
+
+    <div class="amp-page-header">
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/tools">Tools</a>
+            <span class="sep">/</span>
+            <span class="current">AMP Models</span>
+        </nav>
+        <h1>Antimicrobial Peptide (AMP) Models</h1>
+        <p>Curated collection of 2023–2026 deep learning and protein language model studies covering AMP de novo design, activity prediction and reviews of the field</p>
+    </div>
+
+    <!-- 标签筛选：All 显示全部，其余只显示带对应 data-tag 的卡片 -->
+    <div class="amp-filter" id="amp-filter">
+        <button type="button" class="filter-btn active" data-filter="all">All</button>
+        <button type="button" class="filter-btn" data-filter="review">Review</button>
+        <button type="button" class="filter-btn" data-filter="design">De novo design</button>
+        <button type="button" class="filter-btn" data-filter="predict">Activity prediction</button>
+    </div>
+
+    <div class="amp-list">
+
+        <!-- Card -->
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AMP-Designer <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Science AdvAnceS, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1126/sciadv.ads8932" target="_blank">10.1126/sciadv.ads8932</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/40043127/" target="_blank">40043127</a></span>
+                    </div>
+                    <p>
+                        AMP-Designer is an LLM‑based framework for <i>de novo</i> antimicrobial peptide (AMP) design.
+                        Built
+                        upon the pretrained foundation model AMP‑GPT, it integrates contrastive prompt tuning, knowledge
+                        distillation, and reinforcement learning to generate peptides with desired properties—including
+                        high antibacterial activity, low hemolysis, and target specificity. The framework supports
+                        few‑shot learning, enabling effective design even with scarce labeled data. Its plug‑and‑play
+                        architecture allows rapid adaptation to new tasks within days, without retraining the entire
+                        model, making it a versatile tool for accelerated peptide drug discovery.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/jkwang93/AMP-Designer" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1126/sciadv.ads8932" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AMP_Project <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Nature Microbiology, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s41564-025-02114-4" target="_blank">10.1038/s41564-025-02114-4</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41044364/" target="_blank">41044364</a></span>
+                    </div>
+                    <p>
+                        AMP-Project is a generative AI framework built upon a pretrained protein LLM (ProteoGPT).
+                        Through transfer learning, it develops three specialized submodels: AMPSorter for AMP
+                        classification, BioToxiPept for cytotoxicity prediction, and AMPGenix for de novo peptide
+                        generation. Integrated into a sequential pipeline, the framework enables high‑throughput mining
+                        of encrypted AMPs from entire proteomes and generation of novel non‑natural sequences. It
+                        efficiently screens hundreds of millions of candidates while filtering toxic peptides, offering
+                        a versatile and scalable solution for rapid discovery of antimicrobial leads against
+                        multidrug‑resistant bacteria.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/W1V1995/AMP_Project" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1038/s41564-025-02114-4" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>DLFea4AMPGen <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Nature Communications, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s41467-025-64378-y" target="_blank">10.1038/s41467-025-64378-y</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41093853/" target="_blank">41093853</a></span>
+                    </div>
+                    <p>
+                        DLFea4AMPGen is a deep learning framework for <i>de novo</i> antimicrobial peptide design that
+                        emphasizes model interpretability. It fine‑tunes a pretrained protein language model (MP‑BERT)
+                        on antibacterial, antifungal, and antioxidant datasets to build three specialized predictors.
+                        SHAP analysis quantifies each amino acid’s contribution across these models, enabling the
+                        extraction of 13‑residue key feature fragments that collectively drive all three activities.
+                        These fragments are phylogenetically clustered into subfamilies. For each subfamily, the most
+                        frequent residues at each position are assembled into a reduced sequence space, and
+                        cluster‑center sampling selects representative candidates. This approach directly translates
+                        learned feature importance into targeted sequence generation.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/hgao12345/DLFea4AMPGen" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1038/s41467-025-64378-y" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>EBAMP <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Cell Reports, 2025</span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/40906555/"
+                                target="_blank">40906555</a></span>
+                    </div>
+                    <p>
+                        EBAMP is a generative‑discriminative framework for <i>de novo</i> design of broad‑spectrum
+                        antimicrobial peptides. It employs a Transformer‑decoder‑based generative model trained under a
+                        pre‑train‑fine‑tune paradigm—first on large‑scale UniProt peptide data, then on curated AMP
+                        sequences. To address the limitations of purely generative approaches, EBAMP incorporates a
+                        second screening stage using XGBoost classifiers trained on multiple biological features,
+                        including antimicrobial activity, broad‑spectrum potential, low toxicity, and MIC ranking. This
+                        integrated pipeline enables efficient exploration of vast sequence spaces and selection of
+                        multi‑objective candidates, balancing generation diversity with biologically relevant
+                        constraints.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.5281/zenodo.16320337" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://pubmed.ncbi.nlm.nih.gov/40906555/" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AMP-Diffusion <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Cell Biomaterials, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1016/j.celbio.2025.100183" target="_blank">10.1016/j.celbio.2025.100183</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/39975107/" target="_blank">39975107</a></span>
+                    </div>
+                    <p>
+                        AMP-Diffusion is a latent diffusion model fine-tuned on antimicrobial peptide sequences using
+                        embeddings from protein language models. It generated 50,000 candidates that were ranked with
+                        the APEX predictor, and 46 synthesized peptides showed broad-spectrum activity against
+                        clinically relevant pathogens, including multidrug-resistant strains, with low human-cell
+                        cytotoxicity. The peptides kill bacteria by membrane permeabilization and depolarization, and
+                        lead candidates matched polymyxin B and levofloxacin in mouse infection models without
+                        detectable adverse effects.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/programmablebio/amp-diffusion" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1016/j.celbio.2025.100183" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>Latent diffusion with molecular dynamics <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Science Advances, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1126/sciadv.adp7171" target="_blank">10.1126/sciadv.adp7171</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/39908380/" target="_blank">39908380</a></span>
+                    </div>
+                    <p>
+                        A diffusion-model and molecular-dynamics pipeline for the de novo design of antimicrobial and
+                        antifungal peptides. Generated peptides show lower similarity and identity to known AMPs than
+                        earlier methods; of 40 synthesized sequences, 25 were active. AMP-29 displayed selective
+                        antifungal activity against Candida glabrata and efficacy in a murine skin infection model,
+                        while AMP-24 was potent against Gram-negative bacteria and effective in both skin and lung
+                        Acinetobacter baumannii infection models.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1126/sciadv.adp7171" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>CPL-Diff <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Advanced Science, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1002/advs.202412926" target="_blank">10.1002/advs.202412926</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/40231709/" target="_blank">40231709</a></span>
+                    </div>
+                    <p>
+                        CPL-Diff is a diffusion model that controls the length of generated functional peptides using
+                        only attention masking and can produce single-function sequences from conditional information.
+                        Benchmarks show lower perplexity and similarity than state-of-the-art generators while
+                        retaining realistic physicochemical properties, and interpretability analyses reveal how the
+                        model controls sequence length and makes generation decisions.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/luozhenjie1997/CPL-Diff" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1002/advs.202412926" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>Chain-as-prompt lipopeptide design <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Nature Communications, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s41467-026-78763-8" target="_blank">10.1038/s41467-026-78763-8</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/43039955/" target="_blank">43039955</a></span>
+                    </div>
+                    <p>
+                        A deep learning framework for antimicrobial lipopeptides (AMLPs) that couples a chain-as-prompt
+                        mechanism with domain-adaptive transfer learning to account for N-terminal fatty-acid
+                        modification. Starting from 2,657 RiPP-derived core peptides, virtual lipidation with seven
+                        fatty-acid chains and predictive screening yielded 289 candidates; 44 of 46 synthesized
+                        peptides were active (95.7%). The lead, LP630, targets multiple membrane components and is
+                        effective against Gram-positive, Gram-negative and mycobacterial strains in a murine wound
+                        infection model.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1038/s41467-026-78763-8" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>ARCADIAMP <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Nature Communications, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s41467-026-75030-8" target="_blank">10.1038/s41467-026-75030-8</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42414289/" target="_blank">42414289</a></span>
+                    </div>
+                    <p>
+                        ARCADIAMP combines an iteratively learned discrete denoising diffusion model with a two-stage
+                        ESM2-based activity classifier for generation, classification and prioritization. Eight of ten
+                        screened candidates were active (MIC ≤ 32 μg/mL); the lead peptide Arcinin inhibited ESKAPE
+                        pathogens at 8–32 μg/mL with low hemolysis and strong serum stability, and reduced bacterial
+                        burden by four orders of magnitude in a murine wound infection model.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/IBPA/ARCADIAMP" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1038/s41467-026-75030-8" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>Pathogen-targeted AMP generator <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>PLOS Computational Biology, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1371/journal.pcbi.1013833" target="_blank">10.1371/journal.pcbi.1013833</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41460918/" target="_blank">41460918</a></span>
+                    </div>
+                    <p>
+                        A generative framework that designs pathogen-targeted AMPs with programmable physicochemical
+                        properties. A conditional variational autoencoder is pretrained to generate peptides with
+                        editable properties, a conditional diffusion model learns representations targeting pathogens
+                        of interest, and strain-specific MIC predictors guide selection. The framework outperformed
+                        most existing models on the target bacteria and yielded two star peptides each for E. coli and
+                        S. aureus with favourable activity, hemolysis and toxicity profiles.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1371/journal.pcbi.1013833" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>MoFormer <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Briefings in Bioinformatics, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1093/bib/bbaf376" target="_blank">10.1093/bib/bbaf376</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41206110/" target="_blank">41206110</a></span>
+                    </div>
+                    <p>
+                        MoFormer is a multi-objective AMP generation pipeline built on a conditional Transformer with
+                        fine-grained multi-modal descriptors. It improves several peptide attributes simultaneously in a
+                        structured latent space, outperforming existing methods on enhanced activity with minimal
+                        hemolysis, and ranks candidates with Pareto-based non-dominated sorting and large-model proxies.
+                        Molecular simulations and latent-space visualization are used to interpret the generated
+                        sequences.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/wl-wl/MOFormer" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1093/bib/bbaf376" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>OmegAMP <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>arXiv preprint, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2504.17247" target="_blank">10.48550/arXiv.2504.17247</a></span>
+                    </div>
+                    <p>
+                        OmegAMP is a diffusion-based framework for reliable, controllable AMP generation. A
+                        biologically informed encoding space and a conditioning mechanism give fine-grained control over
+                        physicochemical properties and activity profiles, including species-specific effectiveness,
+                        while synthetic data augmentation trains filters that sharply reduce false positives. In silico
+                        benchmarks were state of the art, and 24 of 25 tested peptides (96%) showed antimicrobial
+                        activity, including against multidrug-resistant strains.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/szczurek-lab/OmegAMP" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.48550/arXiv.2504.17247" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>ProDCARL <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>arXiv preprint, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2602.00157" target="_blank">10.48550/arXiv.2602.00157</a></span>
+                    </div>
+                    <p>
+                        ProDCARL aligns a diffusion-based protein generator (EvoDiff OA-DM 38M) with sequence-level AMP
+                        activity and toxicity predictors through reinforcement learning. Domain fine-tuning plus top-k
+                        policy-gradient updates with entropy regularization raise the mean predicted AMP score from 0.081
+                        to 0.178 and reach a 6.3% joint high-quality hit rate at high predicted activity and low
+                        predicted toxicity, while retaining high sequence diversity. Experimental validation remains
+                        future work.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/HIVE-UofT/ProDCARL" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.48550/arXiv.2602.00157" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>MAC-AMP <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>ICLR 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2602.14926" target="_blank">10.48550/arXiv.2602.14926</a></span>
+                    </div>
+                    <p>
+                        MAC-AMP is a closed-loop multi-agent collaboration system built on large language models for
+                        multi-objective AMP design. From only a task description and an example dataset, it runs an
+                        autonomous simulated peer-review and adaptive reinforcement-learning loop that balances
+                        activity, toxicity and novelty while keeping the optimisation explainable rather than a black
+                        box. It outperforms other generative AMP models on antibacterial activity, AMP-likeness,
+                        toxicity compliance and structural reliability.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.48550/arXiv.2602.14926" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AMPGAN v3 <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>ICML 2026 GenBio Workshop</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2606.17127" target="_blank">10.48550/arXiv.2606.17127</a></span>
+                    </div>
+                    <p>
+                        AMPGAN v3 is a multi-objective conditional GAN that extends the generative vocabulary to
+                        D-amino acids and N/C-terminal modifications such as amidation, using separate adversarial and
+                        activity-aware discriminators for more stable training. Five candidates across three structural
+                        classes were tested in vitro, two were active against Gram-positive strains, and the best
+                        reached MIC 8 μg/mL against Bacillus subtilis. The companion PepCraft multi-agent framework
+                        orchestrates generation, filtering and verification.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/marszzibros/AMPGANv3" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.48550/arXiv.2606.17127" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>KPPepGen <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Advanced Science, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1002/advs.202507457" target="_blank">10.1002/advs.202507457</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/40953451/" target="_blank">40953451</a></span>
+                    </div>
+                    <p>
+                        KPPepGen is a controllable generative framework that injects knowledge-aware pathogen prompts,
+                        pretrained on Gene Ontology and a pathogen knowledge graph, into a diffusion model to produce
+                        peptides tailored to specific pathogens. It covers 56 pathogens, improves performance by over
+                        10% for data-limited pathogens, and supports optimisation through prompt-guided partial
+                        diffusion with multi-site mutations. Nine novel peptides generated for E. coli and S. aureus
+                        showed strong activity and low cytotoxicity in wet-lab tests.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/wyky481l/KPPepGen" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1002/advs.202507457" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>MultiPepGen <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>Computational Biology and Chemistry, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1016/j.compbiolchem.2026.109515" target="_blank">10.1016/j.compbiolchem.2026.109515</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42976574/" target="_blank">42976574</a></span>
+                    </div>
+                    <p>
+                        MultiPepGen is a conditional generative framework that combines adversarial learning with
+                        recurrent sequence modelling under explicit functional conditioning. Ablation studies across
+                        recurrent variants and a multi-criteria evaluation show that it preserves key distributional
+                        properties of natural AMPs while balancing diversity and predicted functional enrichment, and it
+                        exposes a potency–diversity trade-off. It is distributed as an open-source pipeline with a
+                        graphical interface.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/Anorpe/MultiPepGen" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1016/j.compbiolchem.2026.109515" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>PepNet <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Communications Biology, 2024</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s42003-024-06911-1" target="_blank">10.1038/s42003-024-06911-1</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/39341947/" target="_blank">39341947</a></span>
+                    </div>
+                    <p>
+                        PepNet is an interpretable neural network that predicts both anti-inflammatory peptides and AMPs
+                        from sequence by applying a pretrained protein language model. A residual dilated convolution
+                        block captures residue arrangements and physicochemical properties, and a residual Transformer
+                        block characterises the language-model representations. PepNet outperforms leading AIP/AMP
+                        predictors, offers strong interpretability, and is available as a free web server.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/hjy23/PepNet" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1038/s42003-024-06911-1" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>deepAMPNet <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>PeerJ, 2024</span>
+                        <span>DOI: <a href="https://doi.org/10.7717/peerj.17729" target="_blank">10.7717/peerj.17729</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/39040937/" target="_blank">39040937</a></span>
+                    </div>
+                    <p>
+                        deepAMPNet identifies AMPs with graph neural networks. It uses AlphaFold2-predicted peptide
+                        structures, encodes residue-level features with a bidirectional LSTM protein language model, and
+                        builds adjacency matrices from amino-acid contact maps, combining structural and sequence
+                        information. On two external independent test sets it outperformed state-of-the-art AMP
+                        predictors in accuracy, with top or highly comparable AUC, MCC, sensitivity and specificity.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/Iseeu233/deepAMPNet" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.7717/peerj.17729" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>LLAMP <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Briefings in Bioinformatics, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1093/bib/bbaf343" target="_blank">10.1093/bib/bbaf343</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/40676915/" target="_blank">40676915</a></span>
+                    </div>
+                    <p>
+                        LLAMP is a target-species-aware language model that predicts minimum inhibitory concentrations
+                        of AMPs. Screening about 5.5 million peptide sequences identified a highly selective candidate
+                        (peptide 13) and a highly potent one (peptide 16), and attention analysis pinpointed critical
+                        residues such as Trp, Lys and Phe. Engineering peptide 13 into 13-5 increased amphipathicity and
+                        overall activity, and both leads approached the clinical candidate pexiganan in potency and
+                        selectivity.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1093/bib/bbaf343" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>PepXML <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Briefings in Bioinformatics, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1093/bib/bbaf548" target="_blank">10.1093/bib/bbaf548</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41104807/" target="_blank">41104807</a></span>
+                    </div>
+                    <p>
+                        PepXML is an ESM2-based tool for extreme multilabel classification of pathogen-targeted AMPs.
+                        Peptides are embedded with ESM2, and clustering on a designed label co-occurrence graph plus
+                        hard negative sampling address label sparsity and imbalance. Molecular docking on peptide–bilayer
+                        interactions and molecular dynamics simulations support the predicted peptide–pathogen
+                        interactions.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/YannanBin/PepXML" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1093/bib/bbaf548" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>PepGraphormer <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Journal of Cheminformatics, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1186/s13321-025-01144-8" target="_blank">10.1186/s13321-025-01144-8</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41491543/" target="_blank">41491543</a></span>
+                    </div>
+                    <p>
+                        PepGraphormer is an ESM-GAT hybrid for AMP prediction that needs no 3D structures. It builds a
+                        heterogeneous graph whose nodes are peptide sequences and amino acids, uses ESM2 for
+                        high-quality node embeddings, and jointly trains ESM2 and graph attention modules so that direct
+                        language-model predictions are fused with graph-based predictions. It achieves excellent
+                        accuracy and stability across multiple AMP benchmarks.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/lincubator/PepGraphormer" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1186/s13321-025-01144-8" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>iAMP-SeE <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>PeerJ, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.7717/peerj.20978" target="_blank">10.7717/peerj.20978</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41913931/" target="_blank">41913931</a></span>
+                    </div>
+                    <p>
+                        iAMP-SeE is a two-stage AMP recognition model. ESM2 provides sequence features, a CNN captures
+                        local patterns, a BiLSTM captures long-range dependencies, and complementary SE and ECA
+                        attention modules enhance global and local channel relationships. SMOTE balances classes in the
+                        multi-class task, and the model performs stably in both binary and multi-class AMP
+                        classification compared with existing recognisers.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/cqw0715/iAMP-SeE" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.7717/peerj.20978" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>PLM transfer learning for AMP classification <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Scientific Reports, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s41598-025-21223-y" target="_blank">10.1038/s41598-025-21223-y</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41145629/" target="_blank">41145629</a></span>
+                    </div>
+                    <p>
+                        This study benchmarks publicly available protein language models for AMP classification using
+                        transfer learning. Classification performance improves consistently with model size, strong
+                        results are obtained with PLM embeddings plus shallow classifiers, and efficient fine-tuning of
+                        PLM parameters yields further gains. The pipelines are released as open code.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/EliasGeorg/PLM_AMP_Classification" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1038/s41598-025-21223-y" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>CLABP <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Briefings in Bioinformatics, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1093/bib/bbag335" target="_blank">10.1093/bib/bbag335</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42366619/" target="_blank">42366619</a></span>
+                    </div>
+                    <p>
+                        CLABP is a contrastive learning framework for antibacterial peptide prediction that explicitly
+                        integrates edge features. Node features combine backbone dihedral angles, ProtT5 embeddings and
+                        DSSP secondary structure, while inter-residue distances, motion vectors and rotation quaternions
+                        form edge features; dedicated encoders map both into a shared space aligned by contrastive
+                        learning, and dual cross-attention fuses them. CLABP reaches 92.6% accuracy and an MCC of 0.853.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/IBelieve1234/CLABP" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1093/bib/bbag335" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>MAPLE <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Briefings in Bioinformatics, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1093/bib/bbag318" target="_blank">10.1093/bib/bbag318</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42308420/" target="_blank">42308420</a></span>
+                    </div>
+                    <p>
+                        MAPLE (Multifunctional AMP Learning Engine) is an interpretable dual-stream framework that
+                        combines protein language model embeddings with explicit physicochemical descriptors to identify
+                        AMPs and profile 14 activity categories from sequence. Systematic k-mer enrichment maps
+                        motif-level selectivity and shows that potency–hemolysis coupling is motif- and regime-dependent,
+                        with antibacterial-selective motifs occupying moderate-cationicity, low-hydrophobicity,
+                        high-amphipathicity space. Its prioritisation principles support the design of potent and safer
+                        peptides.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1093/bib/bbag318" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>tsAMP <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Frontiers in Microbiology, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.3389/fmicb.2026.1842380" target="_blank">10.3389/fmicb.2026.1842380</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42466125/" target="_blank">42466125</a></span>
+                    </div>
+                    <p>
+                        tsAMP integrates the ESM-1v protein language model with multidimensional feature extraction for
+                        strain-level AMP identification and MIC prediction. It reached an F1 of 0.958 for AMP
+                        recognition, kept F1 above 0.8 across 33 pathogenic species, and predicted strain-specific MICs
+                        for ten species with low error and strong ranking consistency against published data. Applied to
+                        MGnify genomes it identified 8,277 putative AMP candidates.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/YangLab-BUPT/tsAMP" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.3389/fmicb.2026.1842380" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>HMD-AMP <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Nature Biomedical Engineering, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s41551-026-01630-w" target="_blank">10.1038/s41551-026-01630-w</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41776033/" target="_blank">41776033</a></span>
+                    </div>
+                    <p>
+                        HMD-AMP is a protein language model-based approach for discovering evolutionarily remote AMPs
+                        without relying on sequence identity to known peptides. Applied to host and gut microorganism
+                        genomes from nine mammals it revealed more than 37 million predicted AMPs; of 91 experimentally
+                        validated high-confidence sequences, 74 were strongly antibacterial and 48 were evolutionarily
+                        remote, with four broad-spectrum, low-toxicity peptides and in vivo efficacy in a mouse
+                        peritonitis model.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/ml4bio/HMD-AMP" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.1038/s41551-026-01630-w" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>Retrospective benchmark of MIC predictors <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>Small Methods, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1002/smtd.71137" target="_blank">10.1002/smtd.71137</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42885293/" target="_blank">42885293</a></span>
+                    </div>
+                    <p>
+                        A retrospective benchmark of ten publicly released quantitative AMP activity (MIC) prediction
+                        tools, spanning classical machine learning to deep learning. Using an external dataset and
+                        reconstructed native datasets, it evaluated absolute MIC regression, reproducibility,
+                        directional prediction, ranking and virtual-screening enrichment. Most tools showed poor
+                        absolute regression and limited transferability, while some retained useful ranking and
+                        enrichment, supporting their use as early-stage filters rather than substitutes for
+                        experimental MIC measurement.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1002/smtd.71137" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>ESCAPE <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>NeurIPS 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2511.04814" target="_blank">10.48550/arXiv.2511.04814</a></span>
+                    </div>
+                    <p>
+                        ESCAPE is a standardised multilabel benchmark integrating more than 80,000 peptides from 27
+                        curated repositories, separating AMPs from negatives and organising functional annotations into
+                        a biologically coherent hierarchy of antibacterial, antifungal, antiviral and antiparasitic
+                        activities. A transformer model using sequence and structural information improves mean average
+                        precision by up to 2.56% relative over the second-best adapted method, establishing a
+                        reproducible evaluation framework.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://github.com/BCV-Uniandes/ESCAPE" target="_blank" class="btn-tool primary">View Source</a>
+                        <a href="https://doi.org/10.48550/arXiv.2511.04814" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>PathoMIC <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>arXiv preprint, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2608.26228" target="_blank">10.48550/arXiv.2608.26228</a></span>
+                    </div>
+                    <p>
+                        PathoMIC is the largest pathogen-diverse dataset for quantitative AMP activity prediction, with
+                        74,751 experimentally reported MIC measurements across 424 pathogen species, together with
+                        peptide sequences, standardised MIC values, pathogen descriptions and taxonomy. It defines
+                        few-shot and zero-shot cross-species protocols and a knowledge-enhanced framework that
+                        substantially helps low-resource species, while gains for entirely unseen species remain modest.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.48550/arXiv.2608.26228" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AMPBench-MT <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>arXiv preprint, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2607.25518" target="_blank">10.48550/arXiv.2607.25518</a></span>
+                    </div>
+                    <p>
+                        AMPBench-MT is a provenance-preserving, sequence-homology-controlled benchmark that places AMP
+                        recognition, species-conditioned pMIC regression, spectrum and safety-facing endpoints in one
+                        protocol. Across 161 endpoint-specific evaluations, high binary performance did not reliably
+                        indicate assay-endpoint behaviour; frozen protein language model embeddings formed the leading
+                        pMIC error cluster, and spectrum metrics were sensitive to scarce negatives. It argues for
+                        endpoint-aware evidence auditing rather than recognition leaderboards.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.48550/arXiv.2607.25518" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="predict">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>Freeze, Diffuse, Decode (FDD) <span class="card-tag">Activity prediction</span></h3>
+                    <div class="model-meta">
+                        <span>arXiv preprint, 2025</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2511.23120" target="_blank">10.48550/arXiv.2511.23120</a></span>
+                    </div>
+                    <p>
+                        Freeze, Diffuse, Decode adapts pretrained transformer embeddings to downstream tasks with a
+                        diffusion process that propagates supervised signal along the intrinsic manifold of frozen
+                        embeddings, preserving their geometry. Applied to AMP design it yields low-dimensional,
+                        predictive and interpretable representations that support property prediction, retrieval and
+                        latent-space interpolation.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.48550/arXiv.2511.23120" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="review">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AI-driven antimicrobial peptide discovery <span class="card-tag">Review</span></h3>
+                    <div class="model-meta">
+                        <span>arXiv preprint, 2023</span>
+                        <span>DOI: <a href="https://doi.org/10.48550/arXiv.2308.10921" target="_blank">10.48550/arXiv.2308.10921</a></span>
+                    </div>
+                    <p>
+                        A review of AI-driven AMP discovery covering two complementary families: discriminators that
+                        predict properties such as activity and toxicity, and generators that learn peptide distributions
+                        to sample novel candidates de novo or as analogues of prototype peptides. It surveys controllable
+                        generation through discriminator-guided filtering, positive-only learning, latent-space sampling
+                        and conditional or optimised generation, and highlights the most promising directions.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.48550/arXiv.2308.10921" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="review">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>From generation to validation <span class="card-tag">Review</span></h3>
+                    <div class="model-meta">
+                        <span>Current Opinion in Chemical Biology, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1016/j.cbpa.2026.102685" target="_blank">10.1016/j.cbpa.2026.102685</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42054758/" target="_blank">42054758</a></span>
+                    </div>
+                    <p>
+                        A review of deep generative models — variational autoencoders, generative adversarial networks
+                        and diffusion models — for AMP discovery. It compares modelling strategies and summarises
+                        mainstream validation methods for efficacy and safety, and discusses dataset quality and bias,
+                        calibration and reliability of activity/toxicity prediction, controllable generation under
+                        realistic constraints, and reproducible validation as the key open challenges.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1016/j.cbpa.2026.102685" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="review">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>Generative models: auto-encoders and beyond <span class="card-tag">Review</span></h3>
+                    <div class="model-meta">
+                        <span>BioData Mining, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1186/s13040-026-00558-w" target="_blank">10.1186/s13040-026-00558-w</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42106831/" target="_blank">42106831</a></span>
+                    </div>
+                    <p>
+                        A comparative analysis of generative deep learning models for novel AMPs, covering variational
+                        autoencoders, a Wasserstein autoencoder, a recurrent neural network and a language model together
+                        with their sampling options. All models produced natural-like physicochemical profiles;
+                        autoencoders performed best overall, with the Wasserstein autoencoder generating the most diverse
+                        and compositionally balanced peptides, and the study provides practical guidance on matching
+                        model type and sampling strategy to each design objective.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1186/s13040-026-00558-w" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="design">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>COMPASS / AmpGPT2 <span class="card-tag">De novo design</span></h3>
+                    <div class="model-meta">
+                        <span>npj Antimicrobials and Resistance, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1038/s44259-026-00218-3" target="_blank">10.1038/s44259-026-00218-3</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/42174216/" target="_blank">42174216</a></span>
+                    </div>
+                    <p>
+                        This work presents COMPASS, a database aggregating 75,381 unique AMP sequences from nine public
+                        repositories, and AmpGPT2, a transformer-based generative model fine-tuned for AMP sequences
+                        with an undirected training strategy. Of the generated sequences, 95.41% were predicted to be
+                        AMPs by AMP Scanner, with natural-like physicochemical properties; one of five tested peptides
+                        showed concentration-dependent activity against Klebsiella pneumoniae and Pseudomonas aeruginosa.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1038/s44259-026-00218-3" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tool-card" data-tag="review">
+            <div class="card-row">
+                <div class="card-content">
+                    <h3>AI-driven discovery and design: progress, challenges and opportunities <span class="card-tag">Review</span></h3>
+                    <div class="model-meta">
+                        <span>Probiotics and Antimicrobial Proteins, 2026</span>
+                        <span>DOI: <a href="https://doi.org/10.1007/s12602-025-10856-0" target="_blank">10.1007/s12602-025-10856-0</a></span>
+                        <span>PMID: <a href="https://pubmed.ncbi.nlm.nih.gov/41273666/" target="_blank">41273666</a></span>
+                    </div>
+                    <p>
+                        A review of AI-driven AMP discovery and design covering discriminative, regression, generative
+                        and multimodal optimisation approaches that improve screening efficiency and support preclinical
+                        validation. It analyses persistent technical hurdles — data quality, model interpretability and
+                        experimental validation bottlenecks — and outlines future directions for accelerating AMP-based
+                        drug development.
+                    </p>
+                    <div class="card-actions">
+                        <a href="https://doi.org/10.1007/s12602-025-10856-0" target="_blank" class="btn-tool outline">Reference</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 按标签筛选卡片：All 显示全部，其余只显示 data-tag 匹配的卡片
+        (function () {
+            const buttons = document.querySelectorAll('.amp-filter .filter-btn');
+            const cards = document.querySelectorAll('.amp-list .tool-card');
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    buttons.forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    const filter = btn.dataset.filter;
+                    cards.forEach(function (card) {
+                        card.hidden = filter !== 'all' && card.dataset.tag !== filter;
+                    });
+                });
+            });
+        })();
+    </script>
+
+    </body>
+
+</html>

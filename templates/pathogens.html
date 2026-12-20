@@ -1,0 +1,455 @@
+{% extends "base_list.html" %}
+
+{% block title %}LSmicro - Pathogens{% endblock %}
+
+{% block crumb %}Pathogens{% endblock %}
+{% block page_title %}Pathogens{% endblock %}
+{% block page_subtitle %}Curated genomic and epidemiological records of pathogenic microorganisms, searchable by scientific name, strain, host, and taxonomy ID.{% endblock %}
+
+{% block echarts %}
+    <script src="{{ url_for('static', filename='vendor/echarts/echarts.min.js') }}?v={{ timestamp }}"></script>
+{% endblock %}
+
+{% block content %}
+    {% set options = [
+        ("strain_taxon_id", "Taxonomy ID"),
+        ("host_name", "Host Name"),
+        ("genus", "Genus"),
+        ("species", "Species"),
+        ("strain", "Strain"),
+    ] %}
+    {% include "includes/search_bar.html" %}
+
+    <div id="map" class="map-mode">
+        <div id="map-stat" style="width:100%; height:100%;"></div>
+    </div>
+
+    {% set filter_hidden = false %}
+    {% include "includes/filter_bar.html" %}
+
+    {% include "includes/result_meta.html" %}
+    {% include "includes/selection_bar.html" %}
+    <div class="table-wrap">
+        <table id="result-table" class="catalog-table"></table>
+    </div>
+
+    {% include "includes/pager.html" %}
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        // ================================================================
+        // World map module (independent of the main script)
+        // ================================================================
+        window.MapView = (function () {
+            let chart = null;
+            let worldReady = false;
+
+            // Database country name -> GeoJSON country name (supplemented as actually returned)
+            const NAME_FIX = {
+                'USA': 'United States',
+                'US': 'United States',
+                'UK': 'United Kingdom',
+                'Russian Federation': 'Russia',
+                'Viet Nam': 'Vietnam',
+                'Korea': 'South Korea',
+                'Czechia': 'Czech Rep.',
+                'Republic of Korea': 'South Korea',
+            };
+
+            async function ensureWorld() {
+                if (worldReady) return;
+                const worldJson = await fetch(
+                    '{{ url_for('static', filename='vendor/echarts/world.json') }}'
+                ).then(r => r.json());
+                echarts.registerMap('world', worldJson);
+                worldReady = true;
+            }
+
+            async function init() {
+                if (chart) return chart;
+                const el = document.getElementById('map-stat');
+                if (!el) return null;
+                chart = echarts.init(el);
+                await ensureWorld();
+                window.addEventListener('resize', () => chart && chart.resize());
+                return chart;
+            }
+
+            // Quantile binning (same style as the home page map): each bin holds a similar
+            // number of countries, so extreme values no longer take the darkest shade alone.
+            function buildQuantilePieces(values) {
+                const positives = values
+                    .filter(v => typeof v === 'number' && v > 0)
+                    .sort((a, b) => a - b);
+                const quantile = p => {
+                    if (!positives.length) return 0;
+                    const idx = Math.min(
+                        positives.length - 1,
+                        Math.max(0, Math.round(p * (positives.length - 1)))
+                    );
+                    return positives[idx];
+                };
+                const cuts = Array.from(
+                    new Set([0.2, 0.4, 0.6, 0.8].map(quantile).filter(v => v > 0))
+                ).sort((a, b) => a - b);
+
+                // Colour ramp: pale blue-grey to mid dark slate (deliberately compressed)
+                const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+                const toHex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+                const light = [0xdf, 0xe5, 0xec];
+                const dark = [0x4a, 0x59, 0x6e];
+                const binCount = cuts.length + 1;
+                const colors = Array.from({ length: binCount }, (_, i) =>
+                    toHex(mix(light, dark, binCount === 1 ? 1 : i / (binCount - 1)))
+                );
+
+                // One piece per bin (gt/lte: lower bound excluded, upper bound included)
+                const pieces = [];
+                let lower = 0;
+                cuts.forEach((cut, i) => {
+                    pieces.push({ gt: lower, lte: cut, color: colors[i] });
+                    lower = cut;
+                });
+                pieces.push({ gt: lower, color: colors[cuts.length] });
+                return pieces;
+            }
+
+            // Build a base option (without data), reused for rendering and empty maps
+            function baseOption(data) {
+                const rows = data || [];
+                return {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: p => {
+                            const v = p.value;
+                            return `${p.name}<br/>Strains: ${v == null || isNaN(v) ? 'No data' : v}`;
+                        },
+                    },
+                    visualMap: {
+                        type: 'piecewise',
+                        right: 4,
+                        top: 'middle',
+                        itemWidth: 12,
+                        itemHeight: 9,
+                        itemGap: 3,
+                        textStyle: {
+                            color: '#6b7280',
+                            fontFamily: 'JetBrains Mono, monospace',
+                            fontSize: 9,
+                        },
+                        pieces: buildQuantilePieces(rows.map(d => d.value)),
+                    },
+                    series: [{
+                        type: 'map',
+                        map: 'world',
+                        roam: true,
+                        zoom: 1.2,
+                        emphasis: {
+                            label: { show: true, color: '#1a2332', fontFamily: 'Inter, sans-serif' },
+                            itemStyle: { areaColor: '#8b2e2e' },
+                        },
+                        itemStyle: {
+                            areaColor: '#f2f3f5',
+                            borderColor: '#d9dee5',
+                            borderWidth: 0.5,
+                        },
+                        data: rows,
+                    }],
+                };
+            }
+
+            /**
+             * Render the map
+             * @param {Array} conditions Condition array identical to /search
+             * @param {Object} [opts]
+             * @param {string} [opts.mainTable='pathogen']
+             * @param {string} [opts.groupField='isolation_country']
+             */
+            async function render(conditions, opts = {}) {
+                await init();
+                if (!chart) return;
+
+                const mainTable  = opts.mainTable  || 'pathogen';
+                const groupField = opts.groupField || 'isolation_country';
+
+                // Key 1: fully clear the previous chart before rendering to avoid stale data
+                chart.clear();
+
+                try {
+                    const res = await fetch('/stats', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            main_table: mainTable,
+                            group_field: groupField,
+                            conditions: conditions || [],
+                        }),
+                    }).then(r => r.json());
+
+                    if (!res || res.code !== 200) {
+                        throw new Error((res && res.error) || 'stats failed');
+                    }
+
+                    const data = (res.data || []).map(r => ({
+                        name: NAME_FIX[r.name] || r.name,
+                        value: r.value,
+                    }));
+
+                    // Key 2: notMerge = true, fully replace option so the quantile pieces
+                    // are recomputed from the current result set
+                    chart.setOption(baseOption(data), true);
+                } catch (e) {
+                    console.error('Map rendering failed:', e);
+                    // Key 3: on failure also redraw an empty map so users don't see the previous chart
+                    chart.setOption(baseOption([]), true);
+                }
+            }
+
+            function resize() {
+                if (chart) chart.resize();
+            }
+
+            return { init, render, resize };
+        })();
+    </script>
+    <script>
+        window.__URL_INIT__ = {{ url_init | tojson }};
+    </script>
+    <script type="module">
+        import {createCache} from '/static/js/shared/SessionStorage.js';
+        import {request} from '/static/js/shared/Requester.js';
+        import {bind} from '/static/js/shared/BindEvent.js';
+        import { renderTable, renderPager } from "/static/js/shared/TableRender.js";
+        import { initSelection } from "/static/js/shared/Selection.js";
+        import { buildPageConfig } from "/static/js/shared/UrlInitMerge.js"
+        import { showLoading, showError } from "/static/js/shared/UIHelper.js";
+
+        // ================================================================
+        // 1. Configuration
+        // ================================================================
+        const session = createCache('pathogen_cache');
+
+        // ---- Page-specific config: not subject to cache override ----
+        const PAGE_CONFIG = {
+            table: "pathogen",
+            field: [
+                "id",
+                "genome_name",
+                "genus",
+                "species",
+                "strain",
+                "host_common_name",
+                "strain_taxon_id"
+            ],
+            columns: [
+                { key: "genome_name",      label: "Genome Name" },
+                { key: "id",               label: "Category",
+                render: v => `<span class="badge">${v?.split("_")[0] || ""}</span>` },
+                { key: "strain_taxon_id",  label: "Taxon ID" },
+                { key: "host_common_name", label: "Host" },
+                { key: "genus",            label: "Genus" },
+                { key: "species",          label: "Species" },
+            ],
+        };
+
+        // ---- Runtime defaults: can be overridden by cache ----
+        const STATE_DEFAULT = {
+            searchConditions: [],
+            filterConditions: [],
+            page: 1,
+            perPage: 20,
+            orderBy: "strain_taxon_id ASC",
+        };
+
+        const pageConfig = buildPageConfig(PAGE_CONFIG, STATE_DEFAULT, session);
+
+        // ================================================================
+        // 2. Search condition mapping
+        // ================================================================
+        const fieldMap = {
+            host_name: (keyword) => ([{
+                connector: "OR",
+                group: [
+                    { field: "host_common_name",     op: "like", value: `%${keyword}%` },
+                    { field: "host_scientific_name", op: "like", value: `%${keyword}%` },
+                ],
+            }]),
+            genus:   (keyword) => ([{ field: "genus",   op: "like", value: `%${keyword}%` }]),
+            species: (keyword) => ([{ field: "species", op: "like", value: `%${keyword}%` }]),
+            strain:  (keyword) => ([{ field: "genome_name",  op: "like", value: `%${keyword}%` }]),
+            strain_taxon_id: (keyword) => ([{ field: "strain_taxon_id",  op: "=", value: keyword }]),
+        };
+
+        // ================================================================
+        // 3. Filter configuration
+        // ================================================================
+        const filterConfig = [
+            {
+                name: "All",
+                trigger: "button",
+                build: () => [],          // Empty conditions = clear filter
+            },
+            {
+                name: "Bacteria",
+                trigger: "button",
+                search_key: "id",
+                op: "like",
+                fixedValue: "bacteria%",
+            },
+            {
+                name: "Virus",
+                trigger: "button",
+                search_key: "id",
+                op: "like",
+                fixedValue: "virus%",
+            },
+            {
+                name: "Host",
+                trigger: "select",
+                search_key: "host_common_name",
+                op: "=",
+                options: [
+                    { label: "Default", value: "" },
+                    { label: "Pig",     value: "Pig" },
+                    { label: "Cow",     value: "Cow" },
+                    { label: "Chicken", value: "Chicken" },
+                    { label: "Sheep",   value: "Sheep" },
+                    { label: "Goat",    value: "Goat" },
+                ],
+                placeholder: "Host Taxonomy ID",
+            },
+            {
+                name: "Taxonomy ID",
+                trigger: "input",
+                search_key: "strain_taxon_id",
+                op: "=",
+                placeholder: "Strain Taxonomy ID",
+            },
+        ];
+
+        // ================================================================
+        // 4. Menu configuration
+        // ================================================================
+        const menuConfig = {
+            links: [
+                { module: "pathogens/detail", target: "id", label: "Detail" },
+                { module: "amr",         target: "id", label: "AMR Genes" },
+                { module: "vf",               target: "id", label: "Virulence Factors" },
+            ],
+            parents: [
+                { module: "epitope", target: "strain_taxon_id", label: "Epitopes" },
+                { module: "ppi",     target: "strain_taxon_id", label: "PPI" },
+            ],
+        };
+        const currentModule = window.location.pathname.split("/")[1] || "";
+
+        // ================================================================
+        // 5. Restore search box UI
+        // ================================================================
+        function restoreSearchUI(conditions) {
+            const select = document.getElementById("search-select");
+            const input  = document.getElementById("search-input");
+            const first  = conditions?.[0];
+            if (!first) return;
+
+            const strip = v => String(v ?? "").replace(/^%|%$/g, "");
+
+            // Case A: host_name -- group structure (OR)
+            if (Array.isArray(first.group)) {
+                const hit = first.group.find(c => c.field === "host_common_name");
+                if (hit) {
+                    select.value = "host_name";
+                    input.value  = strip(hit.value);
+                }
+                return;
+            }
+
+            // Case B: single-field structure (may also come from host_common_name written by the home page)
+            const reverse = {
+                host_common_name: "host_name",
+                genus:            "genus",
+                species:          "species",
+                strain:           "strain",
+            };
+            const field = reverse[first.field];
+            if (field) {
+                select.value = field;
+                input.value  = strip(first.value);
+            }
+        }
+        restoreSearchUI(pageConfig.searchConditions);
+
+        // ================================================================
+        // 6. Request + render
+        // ================================================================
+        const tableEl = document.getElementById("result-table");
+        const colCount = pageConfig.columns.length + 3;   // select + rank + action columns
+
+        async function refresh() {
+            // 1. Clear table + show loading indicator
+            showLoading(tableEl, colCount);
+
+            try {
+                // 2. Request data
+                const res = await request(pageConfig);
+                pageConfig.page       = res.page ?? pageConfig.page;
+                pageConfig.totalPages = Math.ceil((res.total ?? 0) / (res.per_page ?? pageConfig.perPage));
+
+                // 3. Replace table with real data, restore content
+                renderTable(tableEl, res, pageConfig.columns, { selectable: "id" });
+                renderPager(pageConfig.page, pageConfig.totalPages);
+                session.write(pageConfig);
+
+                // Map rendering (pass the latest conditions in; it redraws internally with notMerge)
+                const mapConditions = [
+                    ...(pageConfig.searchConditions || []),
+                    ...(pageConfig.filterConditions || []),
+                ];
+                window.MapView.render(mapConditions);
+            } catch (e) {
+                // 4. Show error on failure to avoid a blank table
+                console.error('Refresh failed:', e);
+                showError(tableEl, colCount, e?.message);
+                throw e;
+            }
+        }
+
+        // ================================================================
+        // 7. Bind events + initial load
+        // ================================================================
+        bind(
+            pageConfig,
+            {
+                searchMap: fieldMap,
+                filterConfig,
+                menuConfig,
+                currentModule,
+            },
+            refresh
+        );
+
+        initSelection({
+            tableEl,
+            pageConfig,
+            module: "pathogens",
+            idKey: "id",
+        });
+
+        refresh();
+    </script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('reset')) {
+                try {
+                    Object.keys(sessionStorage).forEach(k => {
+                        if (/pathogen/i.test(k)) sessionStorage.removeItem(k);
+                    });
+                } catch (e) {}
+                // Remove the parameter so the address bar doesn't keep ?reset
+                history.replaceState(null, '', '/pathogens');
+            }
+        })();
+    </script>
+{% endblock %}

@@ -1,0 +1,198 @@
+/* ============================================================
+   download.css —— 数据下载页样式
+   版式与主站列表页一致：
+     main.page > 面包屑 + 页头 + 表格
+   ============================================================ */
+
+/* 页面容器：与 EvoTree 上传页同一居中列宽（本页未引入 page.css） */
+.page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+}
+
+/* 页头下方的返回按钮 */
+.page-actions {
+    margin-top: 16px;
+}
+
+/* 返回按钮：与主站次级按钮 .action-btn 同一规格 */
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 7px 14px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    color: var(--color-ink-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+}
+
+.back-btn:hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+}
+
+/* ============================================================
+   数据表：沿用主站 .catalog-table 的排版语言
+   ============================================================ */
+table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    background: var(--color-paper);
+    font-size: 14px;
+}
+
+table thead th {
+    padding: 11px 14px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-ink);
+    white-space: nowrap;
+}
+
+/* 首末列与列表页一致，各留 10px 内边距 */
+table thead th:first-child,
+table tbody td:first-child {
+    padding-left: 10px;
+}
+table thead th:last-child,
+table tbody td:last-child {
+    padding-right: 10px;
+}
+
+table tbody td {
+    padding: 14px;
+    color: var(--color-ink);
+    border-bottom: 1px solid var(--color-rule-soft);
+    vertical-align: middle;
+    line-height: 1.55;
+}
+
+table tbody tr {
+    transition: background .12s;
+}
+
+table tbody tr:hover {
+    background: var(--color-bg-alt);
+}
+
+table tbody tr:last-child td {
+    border-bottom: 1px solid var(--color-ink);
+}
+
+/* Data Type 列稍加粗 */
+table tbody td:first-child {
+    font-weight: 600;
+    color: var(--color-ink);
+}
+
+/* Action 列右对齐；列宽收窄后允许按钮换行，避免撑破表格 */
+table thead th:last-child {
+    text-align: right;
+}
+table tbody td:last-child {
+    text-align: right;
+    white-space: normal;
+}
+
+/* ============================================================
+   下载按钮：与主站次级按钮同一规格
+   ============================================================ */
+.download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    margin: 2px 4px;
+    padding: 7px 14px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    color: var(--color-ink-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+}
+
+.download-btn:hover:not(:disabled) {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+}
+
+.download-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* 加载态（配合 JS 里把按钮文案改成 "Downloading..."） */
+.download-btn:disabled::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: dl-spin 0.8s linear infinite;
+    vertical-align: -2px;
+}
+
+@keyframes dl-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width: 900px) {
+    .page {
+        padding: 24px 16px 60px;
+    }
+
+    table {
+        font-size: 13px;
+    }
+
+    table thead th,
+    table tbody td {
+        padding: 10px;
+    }
+
+    .back-btn,
+    .download-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    /* 小屏下 Action 列按钮换行排列 */
+    table tbody td:last-child {
+        text-align: left;
+    }
+
+    .download-btn {
+        display: block;
+        width: 100%;
+        margin: 4px 0;
+        justify-content: center;
+    }
+}

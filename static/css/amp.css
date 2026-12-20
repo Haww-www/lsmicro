@@ -1,0 +1,93 @@
+/* ============================================================
+   amp.css —— AMP 列表页的专属筛选栏控件
+   仅 amp.html 加载；筛选栏外壳（#filter.filter-bar / .filter-group /
+   .filter-group-label）已由 page.css 提供，这里只补表单控件外观。
+   ============================================================ */
+
+#filter .filter-select,
+#filter .filter-input {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    color: var(--color-ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+#filter .filter-select:focus,
+#filter .filter-input:focus {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--page-focus-ring);
+}
+
+#filter .filter-input {
+    width: 72px;
+    font-family: var(--font-mono);
+    text-align: center;
+}
+#filter .filter-input::-webkit-outer-spin-button,
+#filter .filter-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+#filter .filter-input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+#filter .range-sep {
+    color: var(--color-muted);
+}
+
+#filter .apply-btn,
+#filter .reset-btn {
+    height: 34px;
+    padding: 0 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-rule);
+    background: transparent;
+    color: var(--color-ink-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+#filter .apply-btn {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: #fff;
+}
+#filter .apply-btn:hover {
+    background: #0d1520;
+}
+#filter .reset-btn:hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+}
+
+#filter .download-btn {
+    margin-left: auto;
+    height: 34px;
+    padding: 0 18px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--color-ink);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+#filter .download-btn:hover {
+    background: #0d1520;
+}
+
+/* bind() 往这里塞生成内容；本例传空数组，保持空态即可 */
+#filter #filter-elm-all {
+    display: none;
+}

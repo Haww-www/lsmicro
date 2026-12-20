@@ -1,0 +1,378 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - AMR Gene Details{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/viz.css') }}?v={{ timestamp }}">
+{% endblock %}
+
+{% block content %}
+    {% set amr = detail.data[0] if detail.data else none %}
+    <div class="detail-page" id="amrViz" data-amr-id="{{ amr['AMR ID'] if amr else '' }}">
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/amr">AMR</a>
+            <span class="sep">/</span>
+            <span class="current">{{ amr['AMR ID'] if amr else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (amr['Best Hit Gene'] or 'AMR Gene') if amr else 'AMR Gene Details' %}
+                {% set subtitle_parts = [] %}
+                {% if amr %}
+                    {% if amr['AMR ID'] %}{% set _ = subtitle_parts.append('ID <strong>' ~ amr['AMR ID'] ~ '</strong>') %}{% endif %}
+                    {% if amr['ARO'] %}{% set _ = subtitle_parts.append('ARO <strong>' ~ amr['ARO'] ~ '</strong>') %}{% endif %}
+                    {% if amr['Gene Family'] %}{% set _ = subtitle_parts.append(amr['Gene Family']) %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+
+                        {% if amr and amr['Strain ID'] and amr['AMR ID'] %}
+                        <a href="/pathogens/detail/{{ amr['Strain ID'] }}" class="action-btn" id="sourceStrainBtn">
+                            Source Strain
+                        </a>
+                        <a href="/dti/{{ amr['AMR ID'] }}" class="action-btn" id="dtiBtn">
+                            DTI
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadMetadataBtn", "label": "Prediction Details"},
+                        {"id": "downloadDNABtn", "label": "DNA Sequence"},
+                        {"id": "downloadProteinBtn", "label": "Protein Sequence"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+        </section>
+
+        {% if amr %}
+        <!-- § 01 Genome context -->
+        <section class="block">
+            <h2 class="section-header">Genome context <span class="count" id="gcMeta">§ 01 · loading</span></h2>
+            <p class="viz-desc">
+                Where this gene sits in its genome's predicted coordinates, plus the other predicted
+                resistance genes around it. Click the upper track to move the zoom window; click any gene
+                to make it the focus (the focused gene's database ID in the readout links to that record).
+            </p>
+            <div class="viz-legend" id="gcLegend"></div>
+            <div class="viz-track">
+                <svg id="gcStrip" viewBox="0 0 1000 96" role="img" aria-label="Predicted AMR genes along the genome"></svg>
+            </div>
+            <div class="viz-track">
+                <svg id="gcZoom" viewBox="0 0 1000 168" role="img" aria-label="Zoomed view around the selected gene"></svg>
+            </div>
+            <div class="viz-readout" id="gcReadout"><span class="kv">Loading…</span></div>
+        </section>
+
+        <!-- § 02 Predicted DNA information -->
+        <section class="block">
+            <h2 class="section-header">Prediction DNA Information <span class="count">§ 02 · DNA</span></h2>
+            <div class="info-grid">
+                {% if amr['AMR ID'] %}
+                <div class="info-item">
+                    <div class="info-label">AMR ID</div>
+                    <div class="info-value">{{ amr['AMR ID'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Start'] is not none %}
+                <div class="info-item">
+                    <div class="info-label">Start</div>
+                    <div class="info-value">{{ amr['Start'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['End'] is not none %}
+                <div class="info-item">
+                    <div class="info-label">End</div>
+                    <div class="info-value">{{ amr['End'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Strand'] %}
+                <div class="info-item">
+                    <div class="info-label">Strand</div>
+                    <div class="info-value">{{ amr['Strand'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Length'] is not none %}
+                <div class="info-item">
+                    <div class="info-label">Length (DNA)</div>
+                    <div class="info-value">{{ amr['Length'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Predicted Protein Length'] is not none %}
+                <div class="info-item">
+                    <div class="info-label">Predicted Protein Length</div>
+                    <div class="info-value">{{ amr['Predicted Protein Length'] }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 03 Prediction details -->
+        <section class="block">
+            <h2 class="section-header">Prediction Details <span class="count">§ 03 · Prediction</span></h2>
+            <div class="info-grid">
+                {% if amr['ARO'] %}
+                <div class="info-item">
+                    <div class="info-label">ARO</div>
+                    <div class="info-value">
+                        <a href="https://card.mcmaster.ca/ontology/ARO:{{ amr['ARO'] }}" target="_blank" rel="noopener noreferrer">{{ amr['ARO'] }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                {% if amr['Best Hit Gene'] %}
+                <div class="info-item">
+                    <div class="info-label">Best Hit Gene</div>
+                    <div class="info-value">{{ amr['Best Hit Gene'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Gene Family'] %}
+                <div class="info-item">
+                    <div class="info-label">Gene Family</div>
+                    <div class="info-value">{{ amr['Gene Family'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Resistance Mechanism'] %}
+                <div class="info-item">
+                    <div class="info-label">Resistance Mechanism</div>
+                    <div class="info-value">{{ amr['Resistance Mechanism'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Drug Class'] %}
+                <div class="info-item">
+                    <div class="info-label">Drug Class</div>
+                    <div class="info-value">{{ amr['Drug Class'] }}</div>
+                </div>
+                {% endif %}
+                {% if amr['Antibiotic'] %}
+                <div class="info-item">
+                    <div class="info-label">Antibiotic</div>
+                    <div class="info-value">{{ amr['Antibiotic'] }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 04 Drug–target interactions (removed by amr_detail_viz.js when there are no predictions) -->
+        <section class="block" id="dtiBlock">
+            <h2 class="section-header">Drug–target interactions <span class="count" id="dtiMeta">§ 04 · loading</span></h2>
+            <p class="viz-desc">
+                Drug-binding predictions for this gene in the DTI dataset, sorted by score and limited
+                to the top 5; colour encodes the action type. The score is a prediction confidence, not an
+                experimental MIC.
+            </p>
+            <div id="dtiBars"><div class="viz-loading">Loading…</div></div>
+        </section>
+
+        <!-- § 05 Prevalence -->
+        <section class="block">
+            <h2 class="section-header">Prevalence
+                <span class="head-actions">
+                    <span class="viz-seg" id="prevScale">
+                        <button type="button" data-s="log" class="on">log</button><button type="button" data-s="lin">linear</button>
+                    </span>
+                    <span class="count">§ 05 · ARO</span>
+                </span>
+            </h2>
+            <p class="viz-desc">
+                Distribution of the same ARO across the whole database (an ARO-level attribute, independent
+                of this strain). Bars use a log scale so hosts with very different counts stay comparable.
+            </p>
+            <div class="metrics-strip viz-kpis" id="prevKpis"></div>
+            <div class="viz-bars" id="hostBars"><div class="viz-loading">Loading…</div></div>
+            <div class="viz-foot" id="prevFoot"></div>
+        </section>
+
+        <!-- § 06 Strain resistome -->
+        <section class="block">
+            <h2 class="section-header">Strain resistome <span class="count">§ 06 · Strain</span></h2>
+            <p class="viz-desc">
+                Composition of this strain's predicted resistance genes by drug class; the class of the
+                current gene is outlined in accent red when it makes the top 6.
+            </p>
+            <div class="viz-donut">
+                <svg id="resDonut" viewBox="0 0 132 132" role="img" aria-label="Resistome composition by drug class"></svg>
+                <div class="viz-res-legend" id="resLegend"></div>
+            </div>
+            <div class="viz-foot" id="resFoot"></div>
+        </section>
+
+        <!-- § 07 Source -->
+        <section class="block">
+            <h2 class="section-header">Source Information <span class="count">§ 07 · Source</span></h2>
+            <div class="info-grid">
+                {% if amr['Strain ID'] %}
+                <div class="info-item">
+                    <div class="info-label">Strain ID</div>
+                    <div class="info-value">
+                        <a href="/pathogens/detail/{{ amr['Strain ID'] }}">{{ amr['Strain ID'] }}</a>
+                    </div>
+                </div>
+                {% endif %}
+                {% if amr['Source'] %}
+                <div class="info-item">
+                    <div class="info-label">Source</div>
+                    <div class="info-value">{{ amr['Source'] }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% else %}
+        <div class="empty-message">
+            AMR data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json" id="amr-data">{%- filter trim -%}{{ detail | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        // Go back to the previous page
+        window.goBack = () => goBack('/amr');
+
+        (function () {
+            // Parse AMR data
+            let detailObj = null;
+            let amrData = null;
+            const scriptElem = document.getElementById('amr-data');
+            if (scriptElem) {
+                try {
+                    const rawJson = scriptElem.textContent.trim();
+                    if (rawJson) {
+                        detailObj = JSON.parse(rawJson);
+                        if (detailObj && typeof detailObj === 'object') {
+                            if (Array.isArray(detailObj.data) && detailObj.data.length > 0) {
+                                amrData = detailObj.data[0];
+                            } else {
+                                amrData = detailObj;
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.error('Failed to parse amr-data:', e);
+                }
+            }
+
+            // Get the AMR ID (used for the filename)
+            const amrId = (amrData && amrData['AMR ID']) ? amrData['AMR ID'] : null;
+
+            // Download Prediction Details (CSV, includes all page data)
+            function downloadMetadata() {
+                if (!detailObj || !detailObj.data || detailObj.data.length === 0) {
+                    alert('No data available to download.');
+                    return;
+                }
+
+                const btn = document.getElementById('downloadMetadataBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Generating...';
+
+                try {
+                    const dataArray = detailObj.data;
+                    // View column order (consistent with the amr_detail view)
+                    const headers = [
+                        'AMR ID', 'Source', 'Strain ID', 'ARO', 'Best Hit Gene', 'Gene Family',
+                        'Resistance Mechanism', 'Drug Class', 'Antibiotic', 'Length',
+                        'Start', 'End', 'Strand', 'Predicted Protein Length'
+                    ];
+
+                    // Build CSV rows
+                    const rows = dataArray.map(row =>
+                        headers.map(field => escapeCsvCell(row[field])).join(',')
+                    );
+                    const csvContent = [headers.join(','), ...rows].join('\n');
+
+                    // Download
+                    const amrIdForFile = dataArray[0]['AMR ID'] || 'unknown';
+                    downloadBlob(`amr_${amrIdForFile}_prediction_details.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+                } catch (error) {
+                    console.error('Download failed:', error);
+                    alert('Failed to generate CSV: ' + error.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            }
+
+            // Download the FASTA file (dna / protein)
+            async function downloadFasta(type) {
+                if (!amrId) {
+                    alert('AMR ID is missing, cannot download sequence.');
+                    return;
+                }
+
+                // Button loading state
+                const btnId = type === 'dna' ? 'downloadDNABtn' : 'downloadProteinBtn';
+                const btn = document.getElementById(btnId);
+                const originalHtml = btn ? btn.innerHTML : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = 'Generating...';
+                }
+
+                try {
+                    const res = await fetch(`/tools/download/sequences/${encodeURIComponent(amrId)}?type=${encodeURIComponent(type)}`, {
+                        method: 'GET'
+                    });
+
+                    if (!res.ok) {
+                        // The backend may return JSON on error (e.g. {"error": "..."}); try to parse it
+                        let msg = `Download failed (HTTP ${res.status})`;
+                        try {
+                            const errData = await res.json();
+                            if (errData && (errData.error || errData.message)) {
+                                msg = errData.error || errData.message;
+                            }
+                        } catch (_) {
+                            // Not JSON, ignore
+                        }
+                        throw new Error(msg);
+                    }
+
+                    // Parse the backend-supplied filename from Content-Disposition; build a default one if unavailable
+                    let filename = `amr_${amrId}_${type}.fasta`;
+                    const disposition = res.headers.get('Content-Disposition') || '';
+                    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+                    const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+                    if (utf8Match && utf8Match[1]) {
+                        filename = decodeURIComponent(utf8Match[1]);
+                    } else if (plainMatch && plainMatch[1]) {
+                        filename = plainMatch[1];
+                    }
+
+                    // Receive the text content as a blob
+                    downloadBlob(filename, await res.blob());
+                } catch (error) {
+                    console.error('Download fasta failed:', error);
+                    alert('Failed to download sequence: ' + error.message);
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    }
+                }
+            }
+            // Bind button events
+            document.getElementById('downloadMetadataBtn')?.addEventListener('click', downloadMetadata);
+
+            // The other two buttons are not yet implemented, so show a prompt
+            document.getElementById('downloadDNABtn')?.addEventListener('click', () => {downloadFasta('dna')});
+            document.getElementById('downloadProteinBtn')?.addEventListener('click', () => {downloadFasta('protein')});
+        })();
+    </script>
+    <script type="module" src="/static/js/pages/amr_detail_viz.js?v={{ timestamp }}"></script>
+{% endblock %}

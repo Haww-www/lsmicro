@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<!--
+  templates/upload.html —— EvoTree 上传 + 进度页（Jinja 模板，逻辑在 static/js/upload.js）
+
+  路由：GET /tools/evotree/   （见 evotree/routes.py: upload_page）
+
+  作用
+    - 上传组装好的细菌基因组（FASTA，可 .gz，一个文件 = 一个样本），
+      也可以把多个文件打成一个 .zip 包（服务端解包，请求数从 N 降到 1，批量上传更快）
+    - 可选 metadata.tsv / metadata.txt / metadata.csv（sample, country, host），
+      也可以直接放在 zip 包里，服务端会自动识别
+    - 提交 POST /tools/evotree/jobs 拿到 job_id，然后用 SSE /tools/evotree/jobs/<id>/events 显示
+      mash → fastANI → snippy → snippy-core → IQ-TREE 五个阶段
+      以及每个样本（第 i / n 个）当前走到哪一步
+    - 任务成功后自动跳转到建树页 /tools/evotree/tree?job=<job_id>；
+      建树页会等树渲染完成后再显示侧栏（Summary / Filter nodes / Node details）
+
+  与后端约定（详见 evotree/routes.py 文件头）
+    POST /tools/evotree/jobs multipart 字段：
+        package   一个 .zip（推荐；与 genomes 二选一）
+        genomes   可重复，批量文件（与 package 二选一）
+        metadata  选填，metadata.tsv / .txt / .csv
+        sample_name / country / host   仅单个样本时生效
+    SSE 事件：
+        {"stage": "...", "status": "start|done|error", "data": {...}}
+        {"done": true, "result": {...}|null, "error": "..."|null}
+      data 里可能带 sample / index / total（批量时用来显示第 i / n 个样本）
+      stage="queue" 表示单线程排队（waiting / start）
+
+  页面文案全部为英文（面向使用者）；代码注释保留中文便于维护。
+  样式复用主站 tokens.css / head.css，本页专有样式在 static/css/evotree.css。
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EvoTree · genome typing and phylogenetic tree</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+  <link rel="stylesheet" href="{{ url_for('evotree.static', filename='css/evotree.css') }}?v={{ timestamp }}">
+</head>
+<body class="evotree-page upload-page">
+{% include "head.html" %}
+
+<div class="evotree-page-head">
+  <nav class="breadcrumb">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/tools">Tools</a>
+    <span class="sep">/</span>
+    <span class="current">EvoTree</span>
+  </nav>
+  <section class="page-header">
+    <h1>EvoTree</h1>
+    <p class="subtitle">Genome typing and phylogenetic tree construction from assembled bacterial genomes, with optional sample, host and country annotation.</p>
+  </section>
+</div>
+
+<main id="upload-main">
+  {% if demo_available %}
+  <!-- ================= 示例任务：预计算结果，点击直接进入可视化，不进入分析队列 ================= -->
+  <section id="example-panel">
+    <div class="example-card">
+      <div class="example-copy">
+        <p class="example-kicker">Example dataset</p>
+        <h2>Pig farm E. coli (Thailand)</h2>
+        <p class="muted">
+          Precomputed from 4 of 40 <em>Escherichia coli</em> genomes from the pork supply
+          chain in central Thailand.
+        </p>
+        <p class="example-source">
+          Source: Nemidkanam et al., <em>PLoS One</em> 2026 (PMID
+          <a href="https://pubmed.ncbi.nlm.nih.gov/42594086/" target="_blank" rel="noopener">42594086</a>;
+          BioProject
+          <a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1278890" target="_blank" rel="noopener">PRJNA1278890</a>;
+          CC BY 4.0).
+        </p>
+      </div>
+      <div class="example-actions">
+        <button class="example-button" type="button" id="run-example-btn"
+                {% if not demo_input_available %}disabled title="Example input data is not available on this server"{% endif %}>
+          Run example analysis
+        </button>
+        <a class="example-button example-button--secondary"
+           href="{{ url_for('evotree.tree_page', job=demo_job_id) }}">Open example tree</a>
+        <a class="example-button example-button--secondary"
+           href="{{ url_for('evotree.report_page', job=demo_job_id) }}">Open IGV report</a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ================= 用 job ID 找回任务：继续看进度或打开已完成的树 ================= -->
+  <section id="lookup-panel">
+    <h2 class="section-header">Continue an analysis <span class="count">§ 00 · Job</span></h2>
+    <p class="muted">
+      Paste the job ID shown when an analysis starts. Running jobs show live progress;
+      finished jobs open the tree page. Finished jobs are kept on disk and can be reopened
+      after a server restart; jobs still running when the server restarts must be resubmitted.
+    </p>
+    <div class="field">
+      <label class="field-label" for="job-lookup">Job ID or result URL</label>
+      <div class="field-row">
+        <input id="job-lookup" type="text" autocomplete="off" spellcheck="false"
+               placeholder="32-character job ID, or a URL containing ?job=">
+        <button id="job-lookup-btn" type="button">Open job</button>
+      </div>
+    </div>
+    <div id="lookup-error" class="error-text" hidden></div>
+  </section>
+
+  <!-- ================= 上传表单：单栏，无侧栏 ================= -->
+  <section id="data-panel">
+    <h2 class="section-header">Data <span class="count">§ 01 · Data</span></h2>
+
+    <!-- 文件选择框由 JS 触发：同一个 input 同时支持多文件与 .zip -->
+    <input id="file-input" type="file" multiple hidden>
+    <div id="drop-zone" class="drop-zone" role="button" tabindex="0"
+         aria-label="Choose genome files or a zip package">
+      <p>Drop files here, or a <strong>.zip</strong> package</p>
+      <p class="hint" id="drop-hint">FASTA assemblies: .fa / .fasta / .fna / .fas (.gz allowed), or a .zip package</p>
+    </div>
+
+    <ul id="file-list" hidden></ul>
+    <div id="files-summary" class="file-info" hidden></div>
+    <div id="upload-error" class="error-text" hidden></div>
+  </section>
+
+  <section id="annotation-panel">
+    <h2 class="section-header">Annotation <span class="count">§ 02 · Annotation</span></h2>
+    <p class="muted">
+      Optional. Sample name, country and host are shown on the tree and in node details.
+      For several samples use a metadata file (sample, country, host).
+    </p>
+
+    <div class="field">
+      <label class="field-label" for="metadata-input">metadata file (.tsv / .csv / .txt)</label>
+      <input id="metadata-input" type="file" accept=".tsv,.txt,.csv">
+    </div>
+    <div id="metadata-info" class="file-info" hidden></div>
+
+    <!-- 示例：告诉用户表格应该长什么样、第一列写什么 -->
+    <div class="annotation-example">
+      <p class="example-title">Example (tab or comma separated, any file name)</p>
+<pre class="metadata-example">sample      country     host
+sampleA     China       chicken
+sampleB     USA         cattle
+sampleC     Germany     pig</pre>
+      <p class="hint">
+        First column = uploaded file name without extension
+        (<code>sampleA.fasta</code> / <code>sampleA.fasta.gz</code> → <code>sampleA</code>).
+        Host sets the node color, country sets the node shape; leave a value blank if unknown.
+        When uploading a .zip, put the genome files and this table (e.g. <code>metadata.tsv</code>) inside it.
+      </p>
+    </div>
+
+    <!-- 仅单个样本时生效，后端会忽略多样本时的这三个字段 -->
+    <div class="field-grid">
+      <div class="field">
+        <label class="field-label" for="sample-name">Sample name</label>
+        <input id="sample-name" type="text" placeholder="e.g. isolate A" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="country">Country</label>
+        <input id="country" type="text" placeholder="e.g. China" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="host">Host</label>
+        <input id="host" type="text" placeholder="e.g. chicken" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 高级选项：默认折叠，避免干扰普通用户 ================= -->
+  <section id="advanced-panel">
+    <details class="advanced-details">
+      <summary class="section-header">Advanced options <span class="count">§ 03 · Advanced</span></summary>
+      <p class="muted">
+        Optional. These settings apply to the IQ-TREE step; keep the defaults unless you
+        need a specific model or a reproducible run.
+      </p>
+      <div class="field-grid field-grid--two">
+        <div class="field">
+          <label class="field-label" for="tree-model">Tree model</label>
+          <select id="tree-model">
+            <option value="" selected>Default (GTR+G)</option>
+            <option value="MFP">Auto — ModelFinder Plus (MFP)</option>
+            <option value="GTR+G">GTR+G</option>
+            <option value="GTR+F+I+G4">GTR+F+I+G4</option>
+            <option value="HKY+G">HKY+G</option>
+            <option value="JC">JC</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </div>
+        <div class="field" id="custom-model-field" hidden>
+          <label class="field-label" for="custom-model">Custom model</label>
+          <input id="custom-model" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="e.g. TVM+G">
+        </div>
+        <div class="field">
+          <label class="field-label" for="model-merit">ModelFinder criterion</label>
+          <select id="model-merit">
+            <option value="BIC" selected>BIC (default)</option>
+            <option value="AIC">AIC</option>
+            <option value="AICC">AICC</option>
+            <option value="DT">DT</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="random-seed">Random seed</label>
+          <input id="random-seed" type="number" min="0" max="2147483647" step="1"
+                 placeholder="Random" autocomplete="off">
+        </div>
+      </div>
+      <p class="muted model-hint" id="model-hint" hidden>
+        ModelFinder tests many candidate models before building the tree, so this run may take
+        noticeably longer than a fixed model.
+      </p>
+      <p class="muted">
+        The criterion is used only when the model is automatic (MFP); a fixed model ignores it.
+        A fixed seed makes UFBoot support values reproducible.
+      </p>
+    </details>
+  </section>
+
+  <section id="submit-panel">
+    <p class="muted">
+      Tips: one assembly (FASTA) = one sample
+      (<code>.fa</code> / <code>.fasta</code> / <code>.fna</code>, <code>.gz</code> allowed);
+      pack many files into one .zip to upload them in a single request.
+    </p>
+    <p class="submit-row">
+      <button id="start-btn" type="button">Start analysis</button>
+    </p>
+  </section>
+
+  <!-- ================= 运行进度：点击 Start analysis 之后才显示（JS 移除 hidden） ================= -->
+  <section id="progress-panel" hidden>
+    <h2 class="section-header">Progress <span class="count">§ 04 · Progress</span></h2>
+    <p id="job-id-line" class="job-id-line" hidden>
+      <span>Job ID</span>
+      <code id="job-id-value"></code>
+      <button id="copy-job-btn" type="button">Copy</button>
+    </p>
+    <p id="progress-note" class="muted">Waiting for the upload to start.</p>
+
+    <ul id="steps">
+      <li data-stage="mash" class="pending"><span class="dot"></span><span class="step-name">mash</span><span class="step-state">pending</span></li>
+      <li data-stage="fastani" class="pending"><span class="dot"></span><span class="step-name">fastANI</span><span class="step-state">pending</span></li>
+      <li data-stage="snippy" class="pending"><span class="dot"></span><span class="step-name">snippy</span><span class="step-state">pending</span></li>
+      <li data-stage="snippy-core" class="pending"><span class="dot"></span><span class="step-name">snippy-core</span><span class="step-state">pending</span></li>
+      <li data-stage="iqtree" class="pending"><span class="dot"></span><span class="step-name">IQ-TREE</span><span class="step-state">pending</span></li>
+    </ul>
+
+    <div id="samples-block" hidden>
+      <div class="filter-title">Samples</div>
+      <ul id="sample-list"></ul>
+    </div>
+
+    <div id="progress-error" class="error-text" hidden></div>
+
+    <p class="progress-actions">
+      <button id="open-tree-btn" type="button" hidden>Open tree</button>
+      <button id="open-report-btn" type="button" hidden>Open report</button>
+    </p>
+  </section>
+</main>
+
+<script>
+  // 路由前缀注入：页面挂在 /tools/evotree 下，JS 里所有 fetch / 跳转都基于它
+  window.EVOTREE = {
+    apiBase: "{{ api_base }}",
+    treeUrl: "{{ tree_url }}",
+    reportUrl: "{{ report_url }}",
+    uploadUrl: "{{ api_base }}",
+    demoInputAvailable: {{ "true" if demo_input_available else "false" }}
+  };
+</script>
+<script src="{{ url_for('evotree.static', filename='js/upload.js') }}?v={{ timestamp }}"></script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LSmicro - About</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}?v={{ timestamp }}">
+</head>
+
+<body>
+    {% include "head.html" %}
+
+    <div class="about-container">
+        <div class="about-header">
+            <h1>About LSmicro</h1>
+            <p>A curated resource for livestock-associated microbial pathogens — integrating genomes, resistance and
+                virulence determinants, epitopes, interactions and antimicrobial peptides in one place.</p>
+        </div>
+
+        <!-- At a glance -->
+        <div class="stat-strip">
+            <div class="stat-item">
+                <div class="stat-value">84,607</div>
+                <div class="stat-label">Pathogen strains</div>
+                <div class="stat-note">69,896 bacteria · 14,711 viruses</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">6,085</div>
+                <div class="stat-label">Zoonotic strains</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">1,165,347</div>
+                <div class="stat-label">AMR genes</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">1,786,731</div>
+                <div class="stat-label">Virulence factors</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">4,832</div>
+                <div class="stat-label">Epitopes</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">8,256,976</div>
+                <div class="stat-label">Protein–protein interactions</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">872,196</div>
+                <div class="stat-label">Drug–target interactions</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">24,678</div>
+                <div class="stat-label">Antimicrobial peptides</div>
+            </div>
+        </div>
+
+        <!-- 1. Overview -->
+        <div class="section-card">
+            <h2>Overview</h2>
+            <p>LSmicro is a freely accessible database of microorganisms isolated from livestock and their
+                environments. It brings together genome assemblies, antimicrobial resistance (AMR) genes, virulence
+                factors, immunological epitopes, protein–protein and drug–target interactions, and antimicrobial
+                peptides (AMPs), so that resistance, virulence and host adaptation can be studied together rather than
+                in separate silos.</p>
+            <p>Every module is linked to the strain record it came from. From a single pathogen page you can move to
+                its resistance genes, virulence factors, epitopes or interaction partners, download the underlying
+                metadata, and place a new genome in a phylogenetic context with the built-in EvoTree tool.</p>
+            <p>No registration is required. The database is intended for research use in veterinary microbiology,
+                food safety, molecular epidemiology and antimicrobial peptide discovery.</p>
+        </div>
+
+        <!-- 2. Data content -->
+        <div class="section-card">
+            <h2>Data Content</h2>
+            <p>Seven interconnected modules are currently available:</p>
+            <ul>
+                <li><strong>Pathogens</strong> – strain-level records with taxonomy, assembly and GenBank accessions,
+                    isolation source, host, country and zoonotic status.</li>
+                <li><strong>Antimicrobial Resistance Genes (AMR)</strong> – resistance determinants with ARO
+                    identifiers, best-hit genes, associated antibiotics, resistance mechanism and evidence, together
+                    with the source strain and sequence.</li>
+                <li><strong>Virulence Factors (VF)</strong> – virulence genes and factors with functional category,
+                    source strain and similarity to the reference entry.</li>
+                <li><strong>Epitopes</strong> – experimentally described epitopes with protein name, source organism,
+                    assay records and NCBI protein accessions.</li>
+                <li><strong>Protein–Protein Interactions (PPI)</strong> – interaction pairs reported for the collected
+                    strains, each traceable to its source record.</li>
+                <li><strong>Drug–Target Interactions (DTI)</strong> – drug–target pairs with compound and target
+                    identifiers for downstream repurposing and target prioritisation.</li>
+                <li><strong>Antimicrobial Peptides (AMP)</strong> – peptide sequences with length, activity spectrum,
+                    synthesis type, validation status, protein existence, source organism, and experimental assay
+                    results (MIC values), cross-referenced to DBAASP, CAMP and AMPDB.</li>
+            </ul>
+            <p>In addition, the <a href="/tools/amp_models">AMP Models</a> collection curates deep learning and protein
+                language model studies published between 2023 and 2026 for AMP de novo design and activity prediction,
+                with links to source code and publications.</p>
+        </div>
+
+        <!-- 3. Sources -->
+        <div class="section-card">
+            <h2>Data Sources</h2>
+            <p>Records are compiled from public reference databases and the primary literature, then mapped onto a
+                common strain identifier so that modules can be cross-queried. Sequence-level annotations are
+                re-derived where possible; identifiers are retained so that every entry can be traced back to its
+                origin.</p>
+            <ul class="source-list">
+                <li><strong>Genomes and taxonomy</strong> – NCBI RefSeq / GenBank and NCBI Taxonomy.</li>
+                <li><strong>AMR</strong> – CARD (Comprehensive Antibiotic Resistance Database) via RGI annotation.</li>
+                <li><strong>Virulence</strong> – VFDB (Virulence Factors Database).</li>
+                <li><strong>Epitopes</strong> – curated from public immunological repositories and the literature.</li>
+                <li><strong>Antimicrobial peptides</strong> – integrated records with cross-references to DBAASP, CAMP
+                    and AMPDB.</li>
+                <li><strong>Protein identifiers</strong> – UniProt and NCBI protein accessions.</li>
+            </ul>
+        </div>
+
+        <!-- 4. How to use -->
+        <div class="section-card">
+            <h2>How to Use LSmicro</h2>
+
+            <h3>1. Start from a global search or a module</h3>
+            <p>The homepage search covers six scopes — <strong>Pathogen, Gene, Host, AMR, VF and Epitope</strong> — and
+                returns matches from every relevant module on a single results page. Alternatively, open a module
+                directly from the navigation bar: <strong>Hosts, Pathogens (with AMR, Virulence and Epitopes),
+                    Interactions (PPI and DTI), AMP</strong>.</p>
+
+            <h3>2. Refine with filters and sorting</h3>
+            <p>Each list page combines a search box with a filter bar. Click a filter chip, choose an operator and
+                value, then apply; results and the record count update immediately. Column headers and the pager let
+                you sort and page through large result sets.</p>
+
+            <h3>3. Inspect a record and its associations</h3>
+            <p>Use the arrow at the end of a row to open the action menu and choose <strong>Details</strong>. The detail
+                page summarises the full record and its linked entities, so you can jump from a strain to its AMR
+                genes, virulence factors, epitopes or interactions without losing context.</p>
+
+            <h3>4. Download or reuse the data</h3>
+            <p>The <strong>DOWNLOAD</strong> row on a detail page exports that record as CSV; pathogen pages also
+                retrieve the genome FASTA directly from NCBI on demand. Bulk datasets are available from the
+                <a href="/tools/download">Download</a> page.</p>
+
+            <h3>5. Go further with the toolbox</h3>
+            <p>The <a href="/tools">Toolbox</a> hosts <strong>EvoTree</strong> for phylogenetic placement of assembled
+                genomes, the bulk <strong>Download</strong> page, and the curated <strong>AMP Models</strong> collection,
+                plus links to external <strong>RGI</strong> and <strong>VFDB BLAST</strong> services.</p>
+        </div>
+
+        <!-- 5. API -->
+        <div class="section-card">
+            <h2>Programmatic Access</h2>
+            <p>All pages are rendered from read-only JSON endpoints, which can also be queried directly:</p>
+            <table class="about-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Purpose</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>POST /search</code></td>
+                        <td>Query a module with conditions, field selection, sorting and pagination.</td>
+                    </tr>
+                    <tr>
+                        <td><code>GET /stats</code></td>
+                        <td>Aggregate counts and group statistics used by the charts on the homepage.</td>
+                    </tr>
+                    <tr>
+                        <td><code>GET /download/…</code></td>
+                        <td>Bulk metadata (CSV/ZIP) and sequence FASTA archives.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>Requests are rate limited and served read-only; no authentication is required.</p>
+        </div>
+    </div>
+</body>
+
+</html>

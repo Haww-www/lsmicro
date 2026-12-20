@@ -1,0 +1,182 @@
+{% extends "base_list.html" %}
+
+{% block title %}LSmicro - AMR Data{% endblock %}
+
+{% block crumb %}AMR{% endblock %}
+{% block page_title %}Antimicrobial Resistance Genes{% endblock %}
+{% block page_subtitle %}Integrated resistance gene annotations from databases such as CARD, searchable by ARO, best-hit gene, and source strain.{% endblock %}
+
+{% block content %}
+    {% set options = [
+        ("aro", "ARO"),
+        ("best_hit_aro", "Best Hit Gene"),
+        ("source_strain", "Strain"),
+    ] %}
+    {% include "includes/search_bar.html" %}
+
+    {% set filter_hidden = true %}
+    {% include "includes/filter_bar.html" %}
+
+    {% include "includes/result_meta.html" %}
+    {% include "includes/selection_bar.html" %}
+    <div class="table-wrap">
+        <table id="result-table" class="catalog-table"></table>
+    </div>
+
+    {% include "includes/pager.html" %}
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        window.__URL_INIT__ = {{ url_init | tojson }};
+    </script>
+    <script type="module">
+        import {createCache} from '/static/js/shared/SessionStorage.js';
+        import {request} from '/static/js/shared/Requester.js';
+        import {bind} from '/static/js/shared/BindEvent.js';
+        import { renderTable, renderPager } from "/static/js/shared/TableRender.js";
+        import { initSelection } from "/static/js/shared/Selection.js";
+        import { buildPageConfig } from "/static/js/shared/UrlInitMerge.js";
+        import { showLoading, showError } from "/static/js/shared/UIHelper.js";
+        import { restoreSearchUI } from "/static/js/shared/restoreSearchUI.js";
+
+        // ================================================================
+        // 1. Configuration
+        // ================================================================
+        const session = createCache('amr_cache');
+
+        // ---- Page-specific config: not subject to cache override ----
+        const PAGE_CONFIG = {
+            table: "amr",
+            field: [
+                // Display information
+                "best_hit_aro",
+                "aro",
+                "source_strain",
+                // Backup data
+                "id",
+                "strain_id",
+            ],
+            columns: [
+                { key: "best_hit_aro", label: "Best Hit ARO" },
+                { key: "aro",          label: "ARO" },
+                { key: "source_strain",label: "Source" },
+            ],
+        };
+
+        // ---- Runtime defaults: can be overridden by cache ----
+        const STATE_DEFAULT = {
+            searchConditions: [],
+            filterConditions: [],
+            page: 1,
+            perPage: 20,
+            orderBy: "id DESC",
+        };
+
+        const pageConfig = buildPageConfig(PAGE_CONFIG, STATE_DEFAULT, session);
+
+        // ================================================================
+        // 2. Search condition mapping
+        // ================================================================
+        const fieldMap = {
+            aro:           (keyword) => ([{ field: "aro",           op: "=",    value: keyword }]),
+            best_hit_aro:  (keyword) => ([{ field: "best_hit_aro",  op: "like", value: `%${keyword}%` }]),
+            source_strain: (keyword) => ([{ field: "source_strain", op: "like", value: `%${keyword}%` }]),
+        };
+
+        // ================================================================
+        // 3. Filter configuration
+        // ================================================================
+        const filterConfig = [];
+
+        // ================================================================
+        // 4. Menu configuration
+        // ================================================================
+        const menuConfig = {
+            links: [
+                { module: "amr/detail", target: "id", label: "Detail" },   // Shown as "Detail" when on the current page
+                { module: "dti",             target: "id", label: "DTI" },
+            ],
+            parents: [
+                { module: "pathogens/detail", target: "strain_id", label: "Source Strain" },
+            ],
+        };
+        const currentModule = window.location.pathname.split("/")[1] || "";
+
+        // ================================================================
+        // 5. Restore search box UI
+        // ================================================================
+        const SEARCH_FIELD_REVERSE = {
+            aro:           "aro",
+            best_hit_aro:  "best_hit_aro",
+            source_strain: "source_strain",
+        };
+
+        restoreSearchUI(pageConfig.searchConditions, SEARCH_FIELD_REVERSE);
+
+        // ================================================================
+        // 6. Request + render
+        // ================================================================
+        const tableEl = document.getElementById("result-table");
+        const colCount = pageConfig.columns.length + 3;   // select + rank + action columns
+
+        async function refresh() {
+            // 1. Clear table + show loading indicator
+            showLoading(tableEl, colCount);
+
+            try {
+                // 2. Request data
+                const res = await request(pageConfig);
+                pageConfig.page       = res.page ?? pageConfig.page;
+                pageConfig.totalPages = Math.ceil((res.total ?? 0) / (res.per_page ?? pageConfig.perPage));
+
+                // 3. Replace table with real data, restore content
+                renderTable(tableEl, res, pageConfig.columns, { selectable: "id" });
+                renderPager(pageConfig.page, pageConfig.totalPages);
+                session.write(pageConfig);
+            } catch (e) {
+                // 4. Show error on failure to avoid a blank table
+                console.error('Refresh failed:', e);
+                showError(tableEl, colCount, e?.message);
+                throw e;
+            }
+        }
+
+        // ================================================================
+        // 7. Bind events + initial load
+        // ================================================================
+        bind(
+            pageConfig,
+            {
+                searchMap: fieldMap,
+                filterConfig,
+                menuConfig,
+                currentModule,
+            },
+            refresh
+        );
+
+        initSelection({
+            tableEl,
+            pageConfig,
+            module: "amr_metadata",
+            idKey: "id",
+        });
+
+        refresh();
+    </script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('reset')) {
+                try {
+                    Object.keys(sessionStorage).forEach(k => {
+                        if (/amr/i.test(k)) sessionStorage.removeItem(k);
+                    });
+                } catch (e) {}
+                // Remove the parameter so the address bar doesn't keep ?reset
+                history.replaceState(null, '', '/amr');
+            }
+        })();
+    </script>
+{% endblock %}

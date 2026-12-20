@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LSmicro · Microbial Database for Livestock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}?v={{ timestamp }}">
+    <script src="{{ url_for('static', filename='vendor/echarts/echarts.min.js') }}?v={{ timestamp }}"></script>
+</head>
+
+<body>
+    {% include "head.html" %}
+
+        <main class="page">
+
+        <!-- Hero（左：标题与简介；右：地图） -->
+        <section class="hero hero-split">
+            <div class="hero-text">
+                <div class="hero-eyebrow">Livestock Microbial Genome Database · Updated 2026-10</div>
+                <h1 class="hero-title">LSmicro: microbial database for livestock</h1>
+                <p class="hero-subtitle">
+                    A comprehensive database dedicated to pathogenic microorganisms and viruses affecting
+                    poultry and livestock. It integrates complete genome sequences, antimicrobial resistance
+                    genes, drug–target interactions, experimentally validated antimicrobial peptides,
+                    virulence factors, and protein–protein interaction networks — as well as environmental
+                    isolates from farm settings.
+                </p>
+            </div>
+
+            <div class="hero-visual">
+                <div id="map"></div>
+            </div>
+        </section>
+
+        <!-- Search panel (full width) -->
+        <section class="search-section">
+            <form class="search-bar" id="search" onsubmit="return false;">
+                <label class="search-scope">
+                    <span class="search-scope-label">Search in</span>
+                    <select class="search-option" id="search-select">
+                        <option value="pathogen">Pathogen</option>
+                        <option value="gene">Gene</option>
+                        <option value="host">Host</option>
+                        <option value="amr">AMR</option>
+                        <option value="vf">VF</option>
+                        <option value="epitope">Epitope</option>
+                    </select>
+                </label>
+                <input type="text"
+                       class="search-input"
+                       id="search-input"
+                       placeholder="Search species, genus or strain name…"
+                       autocomplete="off">
+                <button type="submit" class="search-btn" id="search-btn">
+                    <i class="search-icon" aria-hidden="true"></i>
+                    Search
+                </button>
+            </form>
+        </section>
+
+        <!-- ============================================================
+             Two-column layout: main content + sidebar
+             ============================================================ -->
+        <div class="layout">
+
+            <!-- Main content -->
+            <div class="main-col">
+
+                <!-- § 01 Database statistics -->
+                <section class="block">
+                    <h2 class="block-title">
+                        Database statistics
+                        <span class="count">§ 01 · Overview</span>
+                    </h2>
+
+                    <div class="metrics-strip">
+                        <div class="metric">
+                            <div class="metric-value" id="totalGenomesKPI">--</div>
+                            <div class="metric-label"><a href="/pathogens">Pathogens</a></div>
+                            <div class="metric-note">Total strains indexed</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="totalAMRKPI">--</div>
+                            <div class="metric-label"><a href="/amr_data">AMR genes</a></div>
+                            <div class="metric-note">Resistance determinants</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="totalVFKPI">--</div>
+                            <div class="metric-label"><a href="/vf">Virulence factors</a></div>
+                            <div class="metric-note">Curated from VFDB</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="totalZoonosisKPI">--</div>
+                            <div class="metric-label"><a href="/pathogens?zoonosis=1">Zoonoses</a></div>
+                            <div class="metric-note">Cross-species transmission</div>
+                        </div>
+                    </div>
+
+                    <div class="stats-table-wrapper">
+                        <table class="analyse-table" id="stats-detail-table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Filled dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="block-note">
+                        Statistics are updated regularly from the latest genome annotations.
+                    </p>
+                </section>
+
+                <!-- § 02 Statistical overview（条形图） -->
+                <section class="block">
+                    <h2 class="block-title">
+                        Statistical overview
+                        <span class="count">§ 02 · Top 10 species</span>
+                    </h2>
+
+                    <figure class="chart-figure">
+                        <div id="top-species-chart"></div>
+                    </figure>
+                </section>
+
+                <!-- § 03 Zoonoses -->
+                <section class="block">
+                    <h2 class="block-title">
+                        Zoonoses
+                        <span class="count">§ 03 · Zoonotic pathogens</span>
+                    </h2>
+                    <p class="block-lede">
+                        Major zoonotic pathogens shared between livestock and humans.
+                        Click any row to browse related pathogen genomes.
+                    </p>
+                    <div id="zoonoses-grid">
+                        <p class="zoonoses-loading">Loading zoonoses…</p>
+                    </div>
+                </section>
+
+                <!-- § 04 ESKAPE -->
+                <section class="block">
+                    <h2 class="block-title">
+                        ESKAPE pathogens
+                        <span class="count">§ 04 · Priority AMR bacteria</span>
+                    </h2>
+                    <p class="block-lede">
+                        The six priority antimicrobial-resistant bacteria (ESKAPE) circulating in
+                        livestock. Figures count the genomes currently indexed in this database;
+                        click a row to browse related strains.
+                    </p>
+                    <div id="eskape-grid">
+                        <p class="zoonoses-loading">Loading ESKAPE statistics…</p>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ============================================================
+                 Sidebar
+                 ============================================================ -->
+            <aside class="sidebar">
+
+                <!-- Quick Browse -->
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Quick Browse</h3>
+                    <ul class="quick-list">
+                        <li>
+                            <a href="/pathogens?category=Bacteria">Bacteria</a>
+                            <span class="count">69,896</span>
+                        </li>
+                        <li>
+                            <a href="/pathogens?category=Viruses">Viruses</a>
+                            <span class="count">14,711</span>
+                        </li>
+                        <li>
+                            <a href="/pathogens?zoonosis=1">Zoonoses</a>
+                            <span class="count">6,085</span>
+                        </li>
+                        <li>
+                            <a href="/amr_data">AMR Genes</a>
+                            <span class="count">1,165,347</span>
+                        </li>
+                        <li>
+                            <a href="/vf">Virulence Factors</a>
+                            <span class="count">1,786,731</span>
+                        </li>
+                        <li>
+                            <a href="/epitope">Epitopes</a>
+                            <span class="count">4,832</span>
+                        </li>
+                        <li>
+                            <a href="/ppi">Protein-Protein Interaction</a>
+                            <span class="count">8,256,976</span>
+                        </li>
+                        <li>
+                            <a href="/dti">Drug-Target Interaction</a>
+                            <span class="count">872,196</span>
+                        </li>
+                        <li>
+                            <a href="/amp">Antimicrobial Piptides</a>
+                            <span class="count">24,678</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Related Resources -->
+                <div class="sidebar-block">
+                    <h3 class="sidebar-title">Related Resources</h3>
+                    <ul class="link-list">
+                        <li>
+                            <a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank" rel="noopener">NCBI RefSeq</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        <li>
+                            <a href="http://www.mgc.ac.cn/VFs/" target="_blank" rel="noopener">VFDB</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        <li>
+                            <a href="https://www.bv-brc.org/" target="_blank" rel="noopener">PATRIC / BV-BRC</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        <li>
+                            <a href="https://card.mcmaster.ca/" target="_blank" rel="noopener">CARD (AMR)</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        <li>
+                            <a href="https://www.uniprot.org/" target="_blank" rel="noopener">UniProt</a>
+                            <span class="ext">↗</span>
+                        </li>
+                        <li>
+                            <a href="https://microbeatlas.org/landing" target="_blank" rel="noopener">MicrobeAtlas</a>
+                            <span class="ext">↗</span>
+                        </li>
+                    </ul>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span class="footer-brand">LSmicro © 2026 · Sichuan University</span>
+            <nav class="footer-links">
+                <a href="/about">About</a>
+                <a href="/tools">Tools</a>
+            </nav>
+            <div class="footer-license" style="flex-basis:100%;">
+                <a href="http://www.lsmicro.org.cn" style="color:inherit;">LSmicro</a> © 2026 by Sichuan University is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" style="color:inherit;">CC BY-SA 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="" style="max-width:1em;max-height:1em;margin-left: .2em;">
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/pages/home.js') }}"></script>
+    <script type="module">
+        // 主页搜索：类别下拉 + 跨模块模糊检索，统一跳转到 /results 结果页。
+        // 各类型的实际字段与查询条件由 static/js/pages/search.js 定义，这里只负责
+        // 输入提示与跳转，避免同一套映射在两处维护。
+        const SCOPE_PLACEHOLDER = {
+            pathogen: "Search species, genus or strain name…",
+            gene: "Enter a gene name (e.g. blaCTX-M, ompA)…",
+            host: "Search a host name (e.g. pig, chicken, cattle)…",
+            amr: "Enter a resistance gene name (e.g. blaCTX-M)…",
+            vf: "Enter a virulence gene or factor name…",
+            epitope: "Enter a protein name (e.g. OmpA)…",
+        };
+
+        const select = document.getElementById("search-select");
+        const input  = document.getElementById("search-input");
+
+        // 输入提示随类别变化（例如选 AMR 后提示输入基因名）
+        function syncPlaceholder() {
+            if (!input) return;
+            const scope = select ? select.value : "pathogen";
+            input.placeholder = SCOPE_PLACEHOLDER[scope] || SCOPE_PLACEHOLDER.pathogen;
+        }
+
+        function goSearch() {
+            const value = input ? input.value.trim() : "";
+            if (!value) {
+                if (input) input.focus();
+                return;
+            }
+            const scope = select ? select.value : "pathogen";
+            window.location.href =
+                `/results?q=${encodeURIComponent(value)}&scope=${encodeURIComponent(scope)}`;
+        }
+
+        if (select) {
+            select.addEventListener("change", syncPlaceholder);
+        }
+        syncPlaceholder();
+
+        const searchBox = document.getElementById("search");
+        if (searchBox) {
+            searchBox.addEventListener("click", (e) => {
+                if (!e.target.closest("button")) return;
+                goSearch();
+            });
+            searchBox.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                goSearch();
+            });
+        }
+    </script>
+    <script>
+        (function () {
+            const mapEl = document.getElementById('map');
+            if (!mapEl || typeof echarts === 'undefined') return;
+
+            const chart = echarts.init(mapEl);
+
+            const STATS_PARAMS = {
+                main_table: 'pathogen',
+                group_field: 'isolation_country',
+                conditions: []
+            };
+
+            fetch('{{ url_for('static', filename='vendor/echarts/world.json') }}')
+                .then(res => res.json())
+                .then(worldJson => {
+                    echarts.registerMap('world', worldJson);
+                    return fetch('/stats', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(STATS_PARAMS)
+                    }).then(res => res.json());
+                })
+                .then(stats => {
+                    if (!stats || stats.code !== 200) {
+                        throw new Error((stats && stats.error) || 'Statistics endpoint returned an error');
+                    }
+
+                    const rawData = stats.data || [];
+
+                    const NAME_FIX = {
+                        'USA': 'United States',
+                        'US': 'United States',
+                        'UK': 'United Kingdom',
+                        'Russian Federation': 'Russia',
+                        'Viet Nam': 'Vietnam',
+                        'Korea': 'South Korea',
+                        'Czechia': 'Czech Rep.',
+                        'Republic of Korea': 'South Korea'
+                    };
+
+                    const data = rawData.map(r => ({
+                        name: NAME_FIX[r.name] || r.name,
+                        value: r.value
+                    }));
+
+                    const values = data.map(d => d.value);
+
+                    // Quantile binning: each bin holds a similar number of countries, so
+                    // extreme values (e.g. China) no longer take the darkest shade alone
+                    // while every other country collapses into the palest one.
+                    const positives = values
+                        .filter(v => typeof v === 'number' && v > 0)
+                        .sort((a, b) => a - b);
+                    const quantile = p => {
+                        if (!positives.length) return 0;
+                        const idx = Math.min(
+                            positives.length - 1,
+                            Math.max(0, Math.round(p * (positives.length - 1)))
+                        );
+                        return positives[idx];
+                    };
+                    const cuts = Array.from(
+                        new Set([0.2, 0.4, 0.6, 0.8].map(quantile).filter(v => v > 0))
+                    ).sort((a, b) => a - b);
+
+                    // Colour ramp: pale blue-grey to mid dark slate. The light/dark spread
+                    // is deliberately compressed (the old ramp ran almost to black).
+                    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+                    const toHex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+                    const light = [0xdf, 0xe5, 0xec];
+                    const dark = [0x4a, 0x59, 0x6e];
+                    const binCount = cuts.length + 1;
+                    const colors = Array.from({ length: binCount }, (_, i) =>
+                        toHex(mix(light, dark, binCount === 1 ? 1 : i / (binCount - 1)))
+                    );
+
+                    // One piece per bin (gt/lte: lower bound excluded, upper bound included,
+                    // so neighbouring bins never overlap).
+                    const pieces = [];
+                    let lower = 0;
+                    cuts.forEach((cut, i) => {
+                        pieces.push({ gt: lower, lte: cut, color: colors[i] });
+                        lower = cut;
+                    });
+                    pieces.push({ gt: lower, color: colors[cuts.length] });
+
+                    chart.setOption({
+                        tooltip: {
+                            trigger: 'item',
+                            formatter: p => {
+                                const v = p.value;
+                                return `${p.name}<br/>Strains: ${v == null || isNaN(v) ? 'No data' : v}`;
+                            }
+                        },
+                        visualMap: {
+                            type: 'piecewise',
+                            right: 4,
+                            top: 'middle',
+                            itemWidth: 12,
+                            itemHeight: 9,
+                            itemGap: 3,
+                            textStyle: {
+                                color: '#6b7280',
+                                fontFamily: 'JetBrains Mono, monospace',
+                                fontSize: 9
+                            },
+                            pieces: pieces
+                        },
+series: [{
+    type: 'map',
+    map: 'world',
+    roam: false,           // 关闭拖动与缩放，地图完全静态
+    zoom: 1.15,            // 容器尺寸不变，放大陆地本体（边缘海域会被裁掉少许）
+    emphasis: {
+        label: { show: true, color: '#1a2332', fontFamily: 'Inter, sans-serif' },
+        itemStyle: { areaColor: '#8b2e2e' }        // hover: brick red
+    },
+    itemStyle: {
+        areaColor: '#f2f3f5',                       // no data: light gray
+        borderColor: '#d9dee5',                     // country borders: thin gray lines
+        borderWidth: 0.5
+    },
+    data: data
+}]
+                    });
+
+                    window.addEventListener('resize', () => chart.resize());
+                })
+                .catch(err => {
+                    console.error('Failed to load:', err);
+                    mapEl.innerHTML =
+                        '<p style="padding:20px;color:#8b2e2e;font-family:var(--font-serif);font-style:italic;">Map failed to load: ' +
+                        err.message + '</p>';
+                });
+        })();
+    </script>
+    <script>
+        // ================================================================
+        // § 02 Statistical overview —— 物种记录数 Top 10 横向条形图
+        // ================================================================
+        (function () {
+            const el = document.getElementById('top-species-chart');
+            if (!el || typeof echarts === 'undefined') return;
+
+            const chart = echarts.init(el);
+            const COLOR = '#4a596e';       // 与地图色阶最深档一致
+
+            // 属名首字母大写，种加词保持原样（数据本身规范时不做额外改动）
+            function formatName(name) {
+                const text = String(name == null ? '' : name).trim();
+                if (!text) return 'Unspecified';
+                return text.charAt(0).toUpperCase() + text.slice(1);
+            }
+
+            function render(rows) {
+                // 取前 10，再反转为升序，使最大值出现在顶部
+                const data = rows.slice(0, 10).reverse().map(r => ({
+                    name: formatName(r.name),
+                    value: Number(r.value) || 0
+                }));
+
+                chart.setOption({
+                    animationDuration: 600,
+                    grid: { left: 8, right: 76, top: 8, bottom: 34, containLabel: true },
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        formatter: p => {
+                            const item = p[0];
+                            return `${item.name}<br/>Records: ${item.value.toLocaleString()}`;
+                        }
+                    },
+                    xAxis: {
+                        type: 'value',
+                        name: 'Number of records',
+                        nameLocation: 'middle',
+                        nameGap: 26,
+                        nameTextStyle: {
+                            color: '#6b7280',
+                            fontFamily: 'JetBrains Mono, monospace',
+                            fontSize: 10
+                        },
+                        axisLine: { show: false },
+                        axisTick: { show: false },
+                        axisLabel: {
+                            color: '#9aa5b1',
+                            fontFamily: 'JetBrains Mono, monospace',
+                            fontSize: 9
+                        },
+                        splitLine: { lineStyle: { color: '#eef1f4', width: 1 } }
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: data.map(d => d.name),
+                        axisLine: { show: false },
+                        axisTick: { show: false },
+                        axisLabel: {
+                            color: '#4a5568',
+                            fontFamily: 'Source Serif 4, serif',
+                            fontSize: 12
+                        }
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: data.map(d => d.value),
+                        barMaxWidth: 14,
+                        itemStyle: {
+                            color: COLOR,
+                            borderRadius: [0, 2, 2, 0]
+                        },
+                        label: {
+                            show: true,
+                            position: 'right',
+                            color: '#6b7280',
+                            fontFamily: 'JetBrains Mono, monospace',
+                            fontSize: 10,
+                            formatter: p => p.value.toLocaleString()
+                        }
+                    }]
+                });
+            }
+
+            function renderError(message) {
+                el.innerHTML =
+                    '<p class="chart-error">Chart failed to load: ' + message + '</p>';
+            }
+
+            fetch('/stats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    main_table: 'pathogen',
+                    group_field: 'species',
+                    conditions: []
+                })
+            })
+                .then(r => r.json())
+                .then(res => {
+                    if (!res || res.code !== 200) {
+                        throw new Error((res && res.error) || 'stats failed');
+                    }
+                    render(res.data || []);
+                })
+                .catch(err => {
+                    console.error('Top species chart failed:', err);
+                    renderError(err.message);
+                });
+
+            window.addEventListener('resize', () => chart.resize());
+        })();
+    </script>
+</body>
+
+</html>

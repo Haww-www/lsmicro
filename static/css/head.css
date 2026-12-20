@@ -1,0 +1,264 @@
+/* ============================================================
+   head.css —— 全站基础层：reset + 基础排版 + 顶部导航
+   页面级组件样式见各自页面样式表
+   （page.css / detail.css / home.css / download.css / ...）。
+   仅保留：全局 reset、基础排版（body / a / 标题）、顶部导航。
+   ============================================================ */
+
+/* ---------- 全局 reset ---------- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-sans);
+}
+
+html {
+    font-size: 15px;
+    scroll-behavior: smooth;
+    /* 始终预留滚动条位置：避免页面长短不同导致内容区宽度变化，
+       进而让居中容器（含顶栏品牌）在不同页面之间横向跳动 */
+    scrollbar-gutter: stable;
+}
+
+body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-ink);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 1;
+}
+
+a {
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+}
+a:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-ink);
+}
+
+/* ============================================================
+   顶部导航 —— 白底 + 细横线，无阴影，sticky
+   ============================================================ */
+.main-header-box {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;          /* 导航项靠右 */
+    gap: 4px;
+    height: 56px;
+    /* 内容区最大 1180px，居中（无内层容器，用对称内边距模拟）
+       额外 +24px 与 .page 的 24px 内边距对齐，使品牌与正文左边缘齐平 */
+    padding: 0 max(24px, calc((100% - 1180px) / 2 + 24px));
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-rule);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+/* 品牌区：左侧，靠 margin-right:auto 推到最左 */
+.main-header-box .title {
+    margin-right: auto;
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.main-header-box .db-name {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+}
+
+/* 单个导航项 */
+.navigation-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0;
+    position: relative;                 /* 供下拉菜单绝对定位 */
+}
+
+/* 导航链接 */
+.header-box-title {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    letter-spacing: 0.02em;
+    border-radius: var(--radius);
+    border-bottom: none;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.header-box-title:hover {
+    color: var(--color-ink);
+    background: var(--color-bg-alt);
+    border-bottom-color: transparent;
+}
+
+/* ---------- 下拉菜单 ---------- */
+.dropdown {
+    cursor: pointer;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 100%;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: 0 8px 24px rgba(26, 35, 50, 0.10);
+    padding: 6px 0;
+    z-index: 1000;
+    /* 用 opacity + visibility 做过渡并留出延迟，便于点选 */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    transition-delay: 0.15s;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    text-align: center;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+    border-bottom: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dropdown-menu a:hover {
+    background: var(--color-bg-alt);
+    color: var(--color-ink);
+    border-bottom-color: transparent;
+}
+
+.dropdown:hover .dropdown-menu,
+.dropdown-menu:hover {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition-delay: 0s;
+}
+
+/* ---------- 副导航：面包屑（全站通用，与 page.css 保持一致） ---------- */
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.breadcrumb a {
+    color: var(--color-muted);
+    border-bottom: none;
+}
+
+.breadcrumb a:hover {
+    color: var(--color-ink);
+    border-bottom: none;
+}
+
+.breadcrumb .sep { color: var(--color-rule); }
+
+.breadcrumb .current {
+    color: var(--color-ink);
+    font-weight: 500;
+}
+
+/* ---------- 页头（全站统一：列表页 / 详情页 / 工具页共用） ---------- */
+.page-header {
+    padding: 0 0 32px;
+}
+
+.page-header h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+}
+
+.page-header .subtitle {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--color-ink-2);
+    max-width: 64ch;
+}
+
+/* ---------- 导航响应式（≤600px 收紧间距与字号） ---------- */
+@media (max-width: 600px) {
+    .main-header-box {
+        gap: 0;
+        padding: 0 16px;
+    }
+
+    .main-header-box .db-name {
+        font-size: 16px;
+    }
+
+    .header-box-title {
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+}
+
+/* ============================================================
+   兼容（暂留，勿新增依赖）
+   下列通用类当前被「本次不重构」的页面复用，无法随 head.css 一起迁出：
+     · .title  → download.html 的页头标题（download.css 仅覆盖字号/字重/颜色）
+     · .card   → home.html 的卡片容器（home.css 只有 .stats-card 等，无通用 .card）
+   故保留其原有布局（display / padding / margin），
+   仅把外观改成参考稿的面板样式（白纸底 + 1px 细边 + 小圆角 + 无重投影）；
+   待后续阶段重构 download / home 页面后，再将其移出 head.css。
+   ============================================================ */
+.title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 10px 10px;
+}
+
+.card {
+    padding: 50px;
+    margin: 50px;
+    display: flex;                          /* 保留，home 布局/ECharts 依赖 */
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    box-shadow: none;
+}

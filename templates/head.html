@@ -1,0 +1,49 @@
+<div class="main-header-box">
+    <div class="title">
+        <p class="db-name">LSmicro</p>
+    </div>
+
+    <div class="navigation-box">
+        <a href="/" class="header-box-title" id="home-link">Home</a>
+    </div>
+    <!-- Pathogens 作为总入口，AMR / Virulence / Epitopes 收进其下拉菜单 -->
+    <div class="navigation-box dropdown">
+        <a href="/host" class="header-box-title" id="host-link">Hosts</a>
+        <div class="dropdown-menu">
+            <a href="/host/pig">Pig</a>
+            <a href="/host/cow">Cow</a>
+            <a href="/host/sheep">Sheep</a>
+            <a href="/host/chicken">Chicken</a>
+            <a href="/host/goat">Goat</a>
+        </div>
+    </div>
+    <div class="navigation-box dropdown">
+        <a href="/pathogens?reset=1" class="header-box-title" id="bacterium-link">Pathogens</a>
+        <div class="dropdown-menu">
+            <a href="/pathogens?reset=1">Pathogens</a>
+            <a href="/amr?reset=1">AMR</a>
+            <a href="/vf?reset=1">Virulence</a>
+            <a href="/epitope?reset=1">Epitopes</a>
+        </div>
+    </div>
+    <!-- Replaces the original Interactions menu item -->
+    <div class="navigation-box dropdown">
+        <a href="/ppi?reset=1" class="header-box-title" id="interaction-link">Interactions</a>
+        <div class="dropdown-menu">
+            <a href="/ppi?reset=1">PPI</a>
+            <a href="/dti?reset=1">DTI</a>
+        </div>
+    </div>
+    <div class="navigation-box">
+        <a href="/amp?reset=1" class="header-box-title" id="amp-link">AMP</a>
+    </div>
+
+
+    <div class="navigation-box">
+        <a href="/tools" class="header-box-title" id="tools-link">Tools</a>
+    </div>
+    <div class="navigation-box">
+        <a href="/about" class="header-box-title" id="about-link">About</a>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/pages/head.js') }}"></script>

@@ -1,0 +1,203 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - PPI Details{% endblock %}
+
+{% block content %}
+    <div class="detail-page">
+        {% set data = detail.data[0] if detail.data else none %}
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/ppi">PPI</a>
+            <span class="sep">/</span>
+            <span class="current">{{ data.ppi_id if data else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (data.prot1_name ~ ' — ' ~ data.prot2_name) if (data and data.prot1_name and data.prot2_name) else ((data.prot1_name or 'PPI') if data else 'Protein–Protein Interaction Details') %}
+                {% set subtitle_parts = [] %}
+                {% if data %}
+                    {% if data.ppi_id %}{% set _ = subtitle_parts.append('PPI <strong>' ~ data.ppi_id ~ '</strong>') %}{% endif %}
+                    {% if data.interaction_type %}{% set _ = subtitle_parts.append(data.interaction_type) %}{% endif %}
+                    {% if data.species %}{% set _ = subtitle_parts.append(data.species) %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+
+                        {% if data and data.strain_taxon_id and data.ppi_id %}
+                        <a href="/pathogens/{{ data.strain_taxon_id }}" class="action-btn" id="sourceStrainBtn">
+                            Source Species
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadMetadataBtn", "label": "Prediction Details"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+        </section>
+
+        {% if data %}
+        <!-- § 01 PPI information -->
+        <section class="block">
+            <h2 class="section-header">PPI Information <span class="count">§ 01 · PPI</span></h2>
+            <div class="info-grid">
+                {% if data.prot1_name %}
+                <div class="info-item">
+                    <div class="info-label">Protein1 Name</div>
+                    <div class="info-value">{{ data.prot1_name }}</div>
+                </div>
+                {% endif %}
+                {% if data.prot2_name %}
+                <div class="info-item">
+                    <div class="info-label">Protein2 Name</div>
+                    <div class="info-value">{{ data.prot2_name }}</div>
+                </div>
+                {% endif %}
+                {% if data.interaction_type %}
+                <div class="info-item">
+                    <div class="info-label">Interaction Type</div>
+                    <div class="info-value">
+                        {{ data.interaction_type }}
+                    </div>
+                </div>
+                {% endif %}
+                {% if data.detection_method %}
+                <div class="info-item">
+                    <div class="info-label">Detection Method</div>
+                    <div class="info-value">
+                        {{ data.detection_method }}
+                    </div>
+                </div>
+                {% endif %}
+                {% if data.score %}
+                <div class="info-item">
+                    <div class="info-label">Score</div>
+                    <div class="info-value">{{ data.score }}</div>
+                </div>
+                {% endif %}
+                {% if data.source %}
+                <div class="info-item">
+                    <div class="info-label">Source</div>
+                    <div class="info-value">{{ data.source }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 02 Source -->
+        <section class="block">
+            <h2 class="section-header">Source Information <span class="count">§ 02 · Source</span></h2>
+            <div class="info-grid">
+                {% if data.strain_taxon_id %}
+                <div class="info-item">
+                    <div class="info-label">Taxon ID</div>
+                    <div class="info-value">
+                        {{ data.strain_taxon_id }}
+                    </div>
+                </div>
+                {% endif %}
+                {% if data.species %}
+                <div class="info-item">
+                    <div class="info-label">Source Species</div>
+                    <div class="info-value">{{ data.species }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% else %}
+        <div class="empty-message">
+            PPI data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json" id="ppi-data">{%- filter trim -%}{{ detail | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, parseDataScript, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        // Go back to the previous page
+        window.goBack = () => goBack('/ppi');
+
+        (function () {
+            // Parse PPI data
+            const ppiData = parseDataScript('ppi-data');
+
+            const ppiId = (ppiData && ppiData.ppi_id) ? ppiData.ppi_id : null;
+            // If strain_id already exists on the page for navigation, it need not be fetched again in JS, but the download requires amrId
+
+            // Download Prediction Details (JSON)
+            function downloadMetadata() {
+                if (!ppiId) {
+                    alert('PPI ID not found.');
+                    return;
+                }
+
+                const btn = document.getElementById('downloadMetadataBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                // Query the amr_search table by amr_id
+                const query = {
+                    main_table: 'ppi',
+                    conditions: [{ field: 'ppi_id', op: '=', value: ppiId }],
+                    joins: [{table:'taxon_rank',type:'left',on:'taxon_rank.ncbi_taxon_id = ppi.strain_taxon_id'}],
+                    select_fields: ['taxon_rank.species', 'taxon_rank.genus', 'ppi.*']
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(query)
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(res => {
+                    if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                    const data = res.data || [];
+                    if (data.length === 0) {
+                        alert('No data found for this PPI ID.');
+                        return;
+                    }
+
+                    // ----- Convert data to CSV -----
+                    // Use the field order of the first record returned by the backend (no manual hardcoding)
+                    const headers = Object.keys(data[0]);
+                    const rows = data.map(row =>
+                        headers.map(field => escapeCsvCell(row[field])).join(',')
+                    );
+                    const csvContent = [headers.join(','), ...rows].join('\n');
+
+                    // ----- Download CSV -----
+                    downloadBlob(`ppi_${ppiId}_prediction_details.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+                })
+                .catch(error => {
+                    console.error('Download failed:', error);
+                    alert('Failed to download data: ' + error.message);
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                });
+            }
+
+            // Bind download button
+            document.getElementById('downloadMetadataBtn')?.addEventListener('click', downloadMetadata);
+        })();
+    </script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base_list.html" %}
+
+{% block title %}LSmicro - Search results{% endblock %}
+
+{% block crumb %}Search{% endblock %}
+{% block page_title %}Search results{% endblock %}
+{% block page_subtitle %}
+    {% if q %}
+        Records matching “{{ q }}”. Switch the collection on the left to search
+        pathogen genomes and hosts, genes, AMR determinants, virulence factors,
+        or epitopes.
+    {% else %}
+        Fuzzy search across pathogen genomes and hosts, genes, AMR determinants,
+        virulence factors, and epitopes.
+    {% endif %}
+{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/search.css') }}?v={{ timestamp }}">
+{% endblock %}
+
+{% block content %}
+    {% set options = [
+        ("pathogen", "Pathogen"),
+        ("gene", "Gene"),
+        ("host", "Host"),
+        ("amr", "AMR"),
+        ("vf", "VF"),
+        ("epitope", "Epitope"),
+    ] %}
+    {% set placeholder = "Search species, genus or strain name…" %}
+    {% include "includes/search_bar.html" %}
+
+    <div id="search-results" class="search-results"
+         data-q="{{ q }}" data-scope="{{ scope }}">
+        <p class="search-loading">Searching…</p>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="module" src="{{ url_for('static', filename='js/pages/search.js') }}"></script>
+{% endblock %}

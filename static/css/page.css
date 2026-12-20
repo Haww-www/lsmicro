@@ -1,0 +1,869 @@
+/* ============================================================
+   page.css —— 列表页通用样式
+   学术风，对齐 风格参考/strain_list.html。
+   仅由 base_list.html 加载（7 个列表页共用），详情页走 detail.css。
+
+   结构约定（务必保留，JS 依赖）：
+     #search.search-bar          → 搜索栏容器（BindEvent 监听 click/keydown）
+       #search-select            → 检索字段下拉
+       #search-input             → 关键词输入
+       button.search-submit      → 提交按钮（必须是 button）
+     #filter.filter-bar          → 筛选栏容器（BindEvent 注入 .filter-elm/.filter-btn）
+       .filter-btn.chip          → 单个筛选按钮
+       .filter-action            → 展开的下拉/输入面板
+     .result-meta                → 结果信息条
+     .catalog-table (#result-table) → 数据表（TableRender 生成）
+       .col-rank / .col-org / .col-num / .col-link / .action-td
+       .menu-btn + .menu         → 行内动作菜单
+     #pager.pagination           → 分页（#prev / #input / #next / #total）
+   ============================================================ */
+
+/* ============================================================
+   1. 页面容器
+   ============================================================ */
+.page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+}
+
+/* ============================================================
+   2. 面包屑
+   ============================================================ */
+.breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.breadcrumb a {
+    color: var(--color-muted);
+    border-bottom: none;
+}
+.breadcrumb a:hover {
+    color: var(--color-ink);
+    border-bottom: none;
+}
+.breadcrumb .sep {
+    color: var(--color-rule);
+}
+.breadcrumb .current {
+    color: var(--color-ink);
+    font-weight: 500;
+}
+
+/* ============================================================
+   3. 页头
+   ============================================================ */
+.page-header {
+    padding: 0 0 32px;
+}
+.page-header h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+}
+.page-header .subtitle {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--color-ink-2);
+    max-width: 64ch;
+}
+
+/* ============================================================
+   4. 搜索栏 —— 检索台式
+   ============================================================ */
+.search-bar-wrap {
+    margin: 0 0 36px;
+}
+.search-bar {
+    display: flex;
+    align-items: stretch;
+    background: var(--color-paper);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    height: 48px;
+    overflow: hidden;
+    transition: box-shadow 0.15s;
+}
+.search-bar:focus-within {
+    box-shadow: 0 0 0 3px rgba(26, 35, 50, 0.10);
+}
+
+.search-scope {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px 0 16px;
+    border-right: 1px solid var(--color-rule);
+    background: var(--color-bg-alt);
+    flex-shrink: 0;
+}
+.search-scope-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+.search-scope select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink);
+    padding-right: 18px;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1 3l4 4 4-4' fill='none' stroke='%231a2332' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 0 center;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--color-ink);
+    padding: 0 18px;
+    letter-spacing: 0.01em;
+}
+.search-input::placeholder {
+    color: var(--color-muted);
+    font-style: italic;
+    font-family: var(--font-serif);
+    font-size: 14px;
+}
+
+.search-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 26px;
+    border: none;
+    background: var(--color-ink);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+}
+.search-submit:hover {
+    background: #0d1520;
+}
+/* 纯 CSS 绘制的放大镜（不用字体图标） */
+.search-icon {
+    position: relative;
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+.search-icon::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    width: 5px;
+    height: 1.5px;
+    background: currentColor;
+    transform: rotate(45deg);
+    transform-origin: right center;
+}
+
+/* ============================================================
+   5. 筛选栏 —— chip + 下拉
+   ============================================================ */
+.filter-bar {
+    padding-top: 18px;
+    border-top: 2px solid var(--color-ink);
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.filter-group-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-right: 4px;
+}
+
+/* 分类 chip（bind() 注入的筛选按钮加了 .chip 类） */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    background: transparent;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font-sans);
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid var(--color-rule);
+}
+.chip .chip-count {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--color-muted);
+    margin-left: 2px;
+}
+.chip:hover {
+    color: var(--color-ink);
+    border-color: var(--color-ink);
+}
+.chip.active {
+    background: var(--color-ink);
+    color: #fff;
+    border-color: var(--color-ink);
+}
+.chip.active .chip-count {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* 字段下拉外框（静态可选） */
+.select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-rule);
+    transition: border-color 0.15s;
+}
+.select-wrap:hover {
+    border-color: var(--color-ink);
+}
+.select-wrap-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+.select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-ink);
+    padding-right: 16px;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 10 10'><path d='M1 3l4 4 4-4' fill='none' stroke='%231a2332' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 0 center;
+}
+
+/* 动态筛选单元（bind() 生成，包住按钮与其展开面板） */
+.filter-elm {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+}
+
+/* 展开的下拉 / 范围输入面板 */
+.filter-action {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 100;
+    height: 38px;
+    min-width: 200px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--color-ink);
+    padding: 0 12px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+select.filter-action {
+    cursor: pointer;
+    min-width: 200px;
+}
+input.filter-action {
+    width: 200px;
+}
+.filter-action:focus {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--page-focus-ring);
+}
+.filter-action::placeholder {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+/* ============================================================
+   6. 结果信息条
+   ============================================================ */
+.result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0 14px;
+    font-size: 13px;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-ink);
+}
+.result-meta .meta-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.result-meta .meta-count {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--color-ink);
+}
+.result-meta .meta-count strong {
+    font-weight: 600;
+}
+.result-meta .meta-sort {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* ============================================================
+   7. 数据表 —— 年鉴式
+   ============================================================ */
+.table-wrap {
+    overflow-x: auto;
+}
+.catalog-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    color: var(--color-ink);
+    margin-bottom: 32px;
+    table-layout: auto;
+}
+.catalog-table thead th {
+    background: transparent;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    text-align: left;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--color-ink);
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+.catalog-table thead th:first-child {
+    padding-left: 10px;
+}
+.catalog-table thead th:last-child {
+    padding-right: 10px;
+    text-align: right;
+}
+
+.catalog-table tbody td {
+    padding: 14px;
+    border-bottom: 1px solid var(--color-rule-soft);
+    vertical-align: top;
+}
+/* 首列与末列各留一点内边距，避免内容贴住页面/表格边缘 */
+.catalog-table tbody td:first-child {
+    padding-left: 10px;
+}
+.catalog-table tbody td:last-child {
+    padding-right: 10px;
+}
+.catalog-table tbody tr {
+    transition: background 0.12s;
+}
+.catalog-table tbody tr:hover {
+    background: var(--color-bg-alt);
+}
+.catalog-table tbody tr:last-child td {
+    border-bottom: 1px solid var(--color-ink);
+}
+
+/* 列类型 */
+.catalog-table .col-rank {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-muted);
+    width: 36px;
+    vertical-align: top;
+    padding-top: 16px !important;
+}
+.catalog-table .col-org {
+    min-width: 200px;
+}
+.catalog-table .org-name {
+    display: block;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.25;
+    color: var(--color-ink);
+    border-bottom: none;
+}
+.catalog-table a.org-name:hover {
+    color: var(--accent);
+    border-bottom: none;
+}
+.catalog-table .col-num {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    text-align: right;
+    white-space: nowrap;
+}
+.catalog-table .col-link {
+    width: 32px;
+    text-align: right;
+    vertical-align: top;
+    padding-top: 16px !important;
+}
+.row-link {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--color-muted);
+    border-bottom: none;
+    transition: color 0.15s, transform 0.15s;
+}
+.row-link:hover {
+    color: var(--accent);
+    border-bottom: none;
+    transform: translateX(2px);
+}
+
+/* 分类 tag（印刷四色） */
+.tag,
+.badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink-2);
+    background: transparent;
+    line-height: 1.6;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.tag-bacteria { border-color: #7a8aa0; color: #3f4d61; }
+.tag-virus    { border-color: #a8706e; color: #7a3d3b; }
+.tag-fungi    { border-color: #b08a4e; color: #7a5a24; }
+.tag-parasite { border-color: #6f8a72; color: #3f5a44; }
+
+/* ============================================================
+   8. 行内动作菜单（TableRender 生成，BindEvent 填充）
+   ============================================================ */
+.action-td {
+    position: relative;
+    white-space: nowrap;
+}
+.menu-btn {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1;
+    color: var(--color-muted);
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    border-bottom: none;
+    transition: color 0.15s, transform 0.15s;
+}
+.menu-btn:hover {
+    color: var(--accent);
+    transform: translateX(2px);
+}
+
+.menu {
+    /* position: fixed 而非 absolute：.table-wrap 有 overflow-x: auto，
+       absolute 菜单会被容器裁掉（列表最后几行的菜单显示不全）。
+       fixed 让菜单浮在页面最上层，坐标由 BindEvent.js 在展开时计算。 */
+    position: fixed;
+    min-width: 200px;
+    max-height: 60vh;
+    overflow-y: auto;
+    z-index: 2000;
+    padding: 6px 0;
+    margin: 0;
+    list-style: none;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(26, 35, 50, 0.10);
+    font-size: 13px;
+    text-align: left;
+}
+.menu li {
+    padding: 0;
+}
+.menu a {
+    display: block;
+    padding: 9px 16px;
+    color: var(--color-ink);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+.menu a:hover {
+    background: var(--color-bg-alt);
+    color: var(--color-ink);
+    border-bottom: none;
+}
+
+/* ============================================================
+   9. 分页
+   ============================================================ */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+}
+.page-btn,
+.page-num,
+.page-input {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 10px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    background: transparent;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+}
+.page-btn {
+    padding: 0 14px;
+    gap: 6px;
+}
+.page-num.active {
+    background: var(--color-ink);
+    color: #fff;
+    border-color: var(--color-ink);
+    font-weight: 600;
+}
+.page-btn:hover:not(:disabled),
+.page-num:hover:not(.active) {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+}
+.page-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+.page-ellipsis {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 0 2px;
+}
+/* 页码跳转输入框（沿用参考的页码方块外观） */
+.page-input {
+    min-width: 44px;
+    font-family: var(--font-mono);
+    text-align: center;
+    outline: none;
+}
+.page-input:focus {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+}
+.page-input::-webkit-outer-spin-button,
+.page-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.page-input[type="number"] {
+    -moz-appearance: textfield;
+}
+.page-info {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+}
+.page-info #total,
+.page-info .total {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+/* ============================================================
+   10. 世界地图容器（pathogens 专用）
+   ============================================================ */
+.map-mode {
+    width: auto;
+    height: 460px;
+    margin: 0 0 24px;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+/* ============================================================
+   11. 表格加载 / 错误状态
+   ============================================================ */
+#result-table .table-loading,
+#result-table .table-error {
+    text-align: center;
+    padding: 48px 0;
+    color: var(--color-muted);
+    font-size: 15px;
+    letter-spacing: 0.02em;
+}
+#result-table .table-error {
+    color: var(--accent);
+}
+#result-table tbody td[colspan] {
+    text-align: center;
+    color: var(--color-muted);
+}
+
+/* ============================================================
+   11b. 列表页勾选下载（勾选列 + 工具条）
+   与 Selection.js / includes/selection_bar.html 配套
+   ============================================================ */
+.selection-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 9px 0 10px;
+    font-size: 12.5px;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-rule);
+}
+.selection-bar .selection-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-muted);
+}
+.selection-bar .selection-count strong {
+    font-weight: 600;
+    color: var(--color-ink);
+}
+.selection-bar .selection-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+}
+.selection-bar .selection-link:hover {
+    color: var(--color-ink);
+}
+.selection-bar .selection-link:disabled {
+    color: var(--color-muted);
+    text-decoration: none;
+    cursor: default;
+}
+.selection-bar .selection-msg {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+}
+.selection-bar .selection-msg.is-error {
+    color: var(--accent);
+}
+.selection-bar .selection-download {
+    margin-left: auto;
+    padding: 6px 14px;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.selection-bar .selection-download:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+.selection-bar .selection-download:disabled {
+    background: transparent;
+    border-color: var(--color-rule);
+    color: var(--color-muted);
+    cursor: not-allowed;
+}
+.selection-bar .selection-download.is-busy {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+/* 勾选列 */
+.catalog-table thead th.col-select {
+    width: 30px;
+    padding-right: 0;
+    padding-left: 10px;
+    text-align: center;
+}
+.catalog-table tbody td.col-select {
+    width: 30px;
+    padding-top: 15px !important;
+    padding-right: 0;
+    padding-left: 10px;
+    text-align: center;
+}
+.catalog-table .col-select input[type="checkbox"] {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+.catalog-table tbody tr.is-selected,
+.catalog-table tbody tr.is-selected:hover {
+    background: var(--accent-soft);
+}
+
+/* ============================================================
+   12. 响应式
+   ============================================================ */
+@media (max-width: 720px) {
+    .search-bar {
+        flex-direction: column;
+        height: auto;
+    }
+    .search-scope {
+        border-right: none;
+        border-bottom: 1px solid var(--color-rule);
+        padding: 10px 14px;
+        justify-content: space-between;
+    }
+    .search-input {
+        height: 44px;
+        padding: 0 16px;
+    }
+    .search-submit {
+        height: 44px;
+        justify-content: center;
+        width: 100%;
+    }
+    .filter-bar {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 20px 16px 60px;
+    }
+    .page-header h1 {
+        font-size: 26px;
+    }
+    .page-header .subtitle {
+        font-size: 14px;
+    }
+    .catalog-table thead th,
+    .catalog-table tbody td {
+        padding: 10px 8px;
+    }
+    .catalog-table .org-name {
+        font-size: 13.5px;
+    }
+    .pagination {
+        gap: 6px;
+    }
+    .page-num,
+    .page-btn {
+        height: 30px;
+        min-width: 30px;
+        font-size: 12px;
+        padding: 0 8px;
+    }
+    .page-info {
+        width: 100%;
+        margin-left: 0;
+        text-align: left;
+        margin-top: 6px;
+    }
+    .selection-bar .selection-download {
+        margin-left: 0;
+        width: 100%;
+        padding: 8px 14px;
+    }
+}

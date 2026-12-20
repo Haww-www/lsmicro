@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LSmicro - BLAST Search</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/detail.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/blast.css') }}?v={{ timestamp }}">
+</head>
+
+<body>
+    {% include "head.html" %}
+
+    <div class="blast-container">
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/tools">Tools</a>
+            <span class="sep">/</span>
+            <span class="current">BLAST</span>
+        </nav>
+        <section class="page-header">
+            <h1>BLAST</h1>
+            <p class="subtitle">Search a protein or nucleotide sequence against the LSmicro database.</p>
+        </section>
+        <div class="blast-card">
+
+            <!-- Input area -->
+            <div class="form-group">
+                <label for="sequenceInput">Sequence (FASTA format)</label>
+                <textarea id="sequenceInput" placeholder="Paste your FASTA sequence here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Or upload a file</label>
+                <div class="file-upload-wrapper">
+                    <label for="fileInput" class="file-upload-label">
+                        Choose FASTA file
+                    </label>
+                    <input type="file" id="fileInput" accept=".fasta,.fa,.txt,.fna,.faa">
+                    <span id="fileNameDisplay">No file selected</span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="blastType" value="blastp" checked>
+                        Protein
+                    </label>
+                    <label>
+                        <input type="radio" name="blastType" value="blastn">
+                        Nucleotide
+                    </label>
+                </div>
+                <div style="flex:1;"></div>
+                <button class="btn-submit" id="searchBtn">
+                    Search
+                </button>
+            </div>
+        </div>
+
+        <!-- Results area -->
+        <div id="resultContainer" class="blast-card">
+            <div class="result-stats">
+                <span class="count" id="resultCount">
+                    <span id="hitCount">0</span> hits
+                </span>
+                <span style="font-size:0.85rem; color:#6b7a8a; margin:0 12px;">
+                    Only the top 5 matches are shown.
+                </span>
+                <span id="ridDisplay" style="font-size:0.85rem; color:#4a5b6b; margin-left:auto;"></span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table" id="resultTable">
+                    <thead>
+                        <tr>
+                            <th>Hit ID</th>
+                            <th>E-value</th>
+                            <th>Score</th>
+                            <th>Length</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultBody">
+                        <tr>
+                            <td colspan="5" class="blast-empty">No results to display</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const sequenceInput = document.getElementById('sequenceInput');
+            const fileInput = document.getElementById('fileInput');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const searchBtn = document.getElementById('searchBtn');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultBody = document.getElementById('resultBody');
+            const hitCount = document.getElementById('hitCount');
+            const ridDisplay = document.getElementById('ridDisplay');
+
+            // File selection listener
+            fileInput.addEventListener('change', function (e) {
+                const file = this.files[0];
+                if (!file) {
+                    fileNameDisplay.textContent = 'No file selected';
+                    return;
+                }
+                fileNameDisplay.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    sequenceInput.value = ev.target.result;
+                };
+                reader.onerror = function () {
+                    alert('Failed to read file.');
+                };
+                reader.readAsText(file);
+            });
+
+            // Submit search
+            async function performBlast() {
+                const seq = sequenceInput.value.trim();
+                if (!seq) {
+                    alert('Please enter a sequence or upload a file.');
+                    return;
+                }
+
+                const typeRadio = document.querySelector('input[name="blastType"]:checked');
+                const program = typeRadio ? typeRadio.value : 'blastp';
+
+                const payload = {
+                    sequence: seq,
+                    program: program
+                };
+
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = 'Searching...';
+                resultContainer.classList.remove('visible');
+
+                try {
+                    const response = await fetch('/tools/blast', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`Server error (${response.status}): ${errorText}`);
+                    }
+                    const result = await response.json();
+
+                    if (result.code === 200 && result.data && result.data.length > 0) {
+                        const data = result.data;
+                        let html = '';
+                        data.forEach(item => {
+                            html += `<tr>
+                                <td>${escapeHtml(item.hit_id || '-')}</td>
+                                <td>${item.evalue !== undefined ? item.evalue : '-'}</td>
+                                <td>${item.score !== undefined ? item.score : '-'}</td>
+                                <td>${item.length !== undefined ? item.length : '-'}</td>
+                            </tr>`;
+                        });
+                        resultBody.innerHTML = html;
+                        hitCount.textContent = data.length;
+                        ridDisplay.textContent = result.rid ? `RID: ${result.rid}` : '';
+                        resultContainer.classList.add('visible');
+                    } else {
+                        resultBody.innerHTML = `<tr><td colspan="5" class="blast-empty">No matching sequences found.</td></tr>`;
+                        hitCount.textContent = '0';
+                        ridDisplay.textContent = '';
+                        resultContainer.classList.add('visible');
+                    }
+                } catch (error) {
+                    console.error('BLAST request failed:', error);
+                    alert('Search failed: ' + error.message);
+                } finally {
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = 'Search';
+                }
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str).replace(/[&<>"]/g, function (m) {
+                    if (m === '&') return '&amp;';
+                    if (m === '<') return '&lt;';
+                    if (m === '>') return '&gt;';
+                    if (m === '"') return '&quot;';
+                    return m;
+                });
+            }
+
+            searchBtn.addEventListener('click', performBlast);
+
+            sequenceInput.addEventListener('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    performBlast();
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

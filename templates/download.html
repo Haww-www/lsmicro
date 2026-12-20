@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LSmicro - Data Download</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/download.css') }}?v={{ timestamp }}">
+</head>
+
+<body>
+    {% include "head.html" %}
+
+    <main class="page">
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/tools">Tools</a>
+            <span class="sep">/</span>
+            <span class="current">Download</span>
+        </nav>
+
+        <section class="page-header">
+            <h1>Data Download</h1>
+            <p class="subtitle">Complete bulk datasets — genomes, resistance genes, virulence factors, interactions, epitopes and antimicrobial peptides — packaged for offline analysis.</p>
+            <div class="page-actions">
+                <button class="back-btn" id="back-btn">← Back</button>
+            </div>
+        </section>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Data Type</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Pathogens</td>
+                <td>Species, collection, and assembly information for all microorganisms in the database.</td>
+                <td><button class="download-btn"
+                            data-endpoint="/download/pathogens"
+                            data-filename="pathogens.zip">Download</button></td>
+            </tr>
+            <tr>
+                <td>Antimicrobial Resistance genes (AMR)</td>
+                <td>Annotation information for all antimicrobial resistance genes. Metadata is provided in CSV format; nucleotide and protein sequences are provided in FASTA format.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/amr_metadata"
+                            data-filename="amr_metadata.zip">
+                        Metadata (CSV)
+                    </button>
+                    <button class="download-btn"
+                            data-endpoint="/download/amr_sequences?type=dna"
+                            data-filename="amr_nucleotide.zip">
+                        Nucleotide (FASTA)
+                    </button>
+                    <button class="download-btn"
+                            data-endpoint="/download/amr_sequences?type=protein"
+                            data-filename="amr_protein.zip">
+                        Protein (FASTA)
+                    </button>
+                </td>
+            </tr>
+            <tr>
+                <td>Virulence Factors</td>
+                <td>Annotation information for all virulence factors.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/vf"
+                            data-filename="vf.zip">
+                        Download
+                    </button>
+                </td>
+            </tr>
+            <tr>
+                <td>Protein-Protein Interactions</td>
+                <td>Protein-protein interaction information.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/ppi"
+                            data-filename="ppi.zip">
+                        Download
+                    </button>
+                </td>
+            </tr>
+            <tr>
+                <td>Drug-Target Interactions</td>
+                <td>Drug-target interaction information and brief descriptions of drugs.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/dti"
+                            data-filename="dti.zip">
+                        Download
+                    </button>
+                </td>
+            </tr>
+            <tr>
+                <td>Antimicrobial Susceptibility Testing</td>
+                <td>Antimicrobial susceptibility testing data for all strains, including resistance and susceptibility results for various antibiotics.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/ast"
+                            data-filename="ast.zip">
+                        Download
+                    </button>
+                </td>
+            </tr>
+            <tr>
+                <td>Epitope</td>
+                <td>All epitope data, including experimentally validated and predicted epitopes with their associated information.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/epitope"
+                            data-filename="epitope.zip">
+                        Download
+                    </button>
+                </td>
+            </tr>
+            <tr>
+                <td>Antimicrobial Peptides</td>
+                <td>All antimicrobial peptide data, including sequences and functional annotations.</td>
+                <td>
+                    <button class="download-btn"
+                            data-endpoint="/download/amp"
+                            data-filename="amp.zip">
+                        Download
+                    </button>
+                </td>
+            </tr>
+        </tbody>
+        </table>
+    </main>
+
+    <script>
+        (function () {
+            // Generic download: listen on all .download-btn elements with data-endpoint
+            document.addEventListener('click', async (e) => {
+                const btn = e.target.closest('.download-btn');
+                if (!btn || !btn.dataset.endpoint) return;
+
+                const endpoint = btn.dataset.endpoint;
+                const filename = btn.dataset.filename || 'download.zip';
+                const originalText = btn.textContent;
+
+                btn.disabled = true;
+                btn.textContent = 'Downloading...';
+
+                try {
+                    const res = await fetch(endpoint);
+
+                    if (!res.ok) {
+                        // Backend returns a JSON error
+                        let msg = `HTTP ${res.status}`;
+                        try {
+                            const err = await res.json();
+                            msg = err.error || err.message || msg;
+                        } catch (_) { /* ignore non-JSON response */ }
+                        throw new Error(msg);
+                    }
+
+                    const blob = await res.blob();
+
+                    // Use a temporary <a> to trigger the browser download
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+
+                } catch (err) {
+                    console.error('Download failed:', err);
+                    alert('Download failed: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                }
+            });
+        })();
+
+        // ---------- Go back to the previous page ----------
+        document.getElementById('back-btn').addEventListener('click', () => {
+            // Go back if there is history; otherwise go home
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = '/';
+            }
+        });
+    </script>
+</body>
+
+</html>

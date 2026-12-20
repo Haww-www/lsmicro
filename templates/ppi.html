@@ -1,0 +1,195 @@
+{% extends "base_list.html" %}
+
+{% block title %}LSmicro - Protein-Protrein Interaction{% endblock %}
+
+{% block crumb %}PPI{% endblock %}
+{% block page_title %}Protein-Protein Interaction{% endblock %}
+{% block page_subtitle %}Organized pathogen protein interaction networks, searchable by protein name, species, and interaction score.{% endblock %}
+
+{% block content %}
+    {% set options = [
+        ("species", "Species"),
+        ("strain_taxon_id", "Taxon ID for Pathogens"),
+        ("prot1_name", "Gene Name"),
+    ] %}
+    {% include "includes/search_bar.html" %}
+
+    {% set filter_hidden = false %}
+    {% include "includes/filter_bar.html" %}
+
+    {% include "includes/result_meta.html" %}
+    {% include "includes/selection_bar.html" %}
+    <div class="table-wrap">
+        <table id="result-table" class="catalog-table"></table>
+    </div>
+
+    {% include "includes/pager.html" %}
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        window.__URL_INIT__ = {{ url_init | tojson }};
+    </script>
+    <script type="module">
+        import {createCache} from '/static/js/shared/SessionStorage.js';
+        import {request} from '/static/js/shared/Requester.js';
+        import {bind} from '/static/js/shared/BindEvent.js';
+        import { renderTable, renderPager } from "/static/js/shared/TableRender.js";
+        import { initSelection } from "/static/js/shared/Selection.js";
+        import { buildPageConfig } from "/static/js/shared/UrlInitMerge.js";
+        import { showLoading, showError } from "/static/js/shared/UIHelper.js";
+        import { restoreSearchUI } from "/static/js/shared/restoreSearchUI.js";
+
+        // ================================================================
+        // 1. Configuration
+        // ================================================================
+        const session = createCache('ppi_cache');
+
+        // ---- Page-specific config: not subject to cache override ----
+        const PAGE_CONFIG = {
+            table: "ppi",
+            field: [
+                // Display information
+                "prot1_name",
+                "prot2_name",
+                "species",
+                "score",
+                // Backup data
+                "ppi_id",
+                "strain_taxon_id",
+            ],
+            columns: [
+                { key: "prot1_name", label: "Protein 1" },
+                { key: "prot2_name", label: "Protein 2" },
+                { key: "species",    label: "Source" },
+                { key: "score",      label: "Score" },
+            ],
+        };
+
+        // ---- Runtime defaults: can be overridden by cache ----
+        const STATE_DEFAULT = {
+            searchConditions: [],
+            filterConditions: [],
+            page: 1,
+            perPage: 20,
+            orderBy: "ppi_id ASC",
+        };
+
+        const pageConfig = buildPageConfig(PAGE_CONFIG, STATE_DEFAULT, session);
+
+        // ================================================================
+        // 2. Search condition mapping (keys must match the option values of #search-select)
+        // ================================================================
+        const fieldMap = {
+            species:          (keyword) => ([{ field: "species",          op: "like", value: `%${keyword}%` }]),
+            strain_taxon_id:  (keyword) => ([{ field: "strain_taxon_id",  op: "=",    value: Number(keyword) }]),
+            prot1_name:       (keyword) => ([{ field: "prot1_name",       op: "like", value: `%${keyword}%` }]),
+        };
+
+        // ================================================================
+        // 3. Filter configuration
+        // ================================================================
+        const filterConfig = [
+            {
+                name: "All",
+                trigger: "button",
+                build: () => [],          // Empty conditions = clear filter
+            },
+            {
+                name: "Score",
+                trigger: "range",
+                search_key: "score",
+                placeholder: "Min-Max",
+            }
+        ];
+
+        // ================================================================
+        // 4. Menu configuration
+        // ================================================================
+        const menuConfig = {
+            links: [
+                { module: "ppi/detail", target: "ppi_id", label: "Detail" },   // Shown as "Detail" when on the current page
+            ],
+            parents: [
+                { module: "pathogens", target: "strain_taxon_id", label: "Source Species" },
+            ]
+        };
+        const currentModule = window.location.pathname.split("/")[1] || "";
+
+        // ================================================================
+        // 5. Restore search box UI
+        // ================================================================
+        const SEARCH_FIELD_REVERSE = {
+            species:         "species",
+            strain_taxon_id: "strain_taxon_id",
+            prot1_name:      "prot1_name",
+        };
+
+        restoreSearchUI(pageConfig.searchConditions, SEARCH_FIELD_REVERSE);
+
+        // ================================================================
+        // 6. Request + render
+        // ================================================================
+        const tableEl = document.getElementById("result-table");
+        const colCount = pageConfig.columns.length + 3;   // select + rank + action columns
+
+        async function refresh() {
+            // 1. Clear table + show loading indicator
+            showLoading(tableEl, colCount);
+
+            try {
+                // 2. Request data
+                const res = await request(pageConfig);
+                pageConfig.page       = res.page ?? pageConfig.page;
+                pageConfig.totalPages = Math.ceil((res.total ?? 0) / (res.per_page ?? pageConfig.perPage));
+
+                // 3. Replace table with real data, restore content
+                renderTable(tableEl, res, pageConfig.columns, { selectable: "ppi_id" });
+                renderPager(pageConfig.page, pageConfig.totalPages);
+                session.write(pageConfig);
+            } catch (e) {
+                // 4. Show error on failure to avoid a blank table
+                console.error('Refresh failed:', e);
+                showError(tableEl, colCount, e?.message);
+                throw e;
+            }
+        }
+
+        // ================================================================
+        // 7. Bind events + initial load
+        // ================================================================
+        bind(
+            pageConfig,
+            {
+                searchMap: fieldMap,
+                filterConfig,
+                menuConfig,
+                currentModule,
+            },
+            refresh
+        );
+
+        initSelection({
+            tableEl,
+            pageConfig,
+            module: "ppi",
+            idKey: "ppi_id",
+        });
+
+        refresh();
+    </script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('reset')) {
+                try {
+                    Object.keys(sessionStorage).forEach(k => {
+                        if (/ppi/i.test(k)) sessionStorage.removeItem(k);
+                    });
+                } catch (e) {}
+                // Remove the parameter so the address bar doesn't keep ?reset
+                history.replaceState(null, '', '/ppi');
+            }
+        })();
+    </script>
+{% endblock %}

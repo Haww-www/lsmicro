@@ -1,0 +1,7 @@
+{# 第二排：行首标注 Download，其后为该页可下载的内容；按钮统一描边样式（不加黑底） #}
+<div class="action-row action-row-downloads">
+    <span class="action-row-label">Download</span>
+{% for btn in download_buttons %}
+<button class="action-btn" id="{{ btn.id }}">{{ btn.label | safe }}</button>
+{% endfor %}
+</div>

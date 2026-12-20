@@ -1,0 +1,24 @@
+/* ========== Pathogen 详情页差异样式 ==========
+   仅保留表格换行/列宽相关的微调；元数据网格（.info-grid / .info-item）
+   的外观已由 detail.css 统一为参考稿的 .meta-grid 版式，此处不再覆盖。 ========== */
+
+/* AST 表：固定布局，便于控制换行 */
+.data-table {
+    table-layout: fixed;
+}
+
+.data-table th {
+    white-space: nowrap;
+}
+
+.data-table td {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+}
+
+.data-table a {
+    word-break: break-all;
+    overflow-wrap: anywhere;
+}

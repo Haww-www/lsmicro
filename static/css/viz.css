@@ -1,0 +1,470 @@
+/* ============================================================
+   viz.css — chart layer shared by the detail-page figures
+   (AMR: Genome context / DTI / Prevalence / Strain resistome;
+    VF:  Prevalence by host / Strain virulence profile)
+
+   All page layout (shell, breadcrumb, header, .block, .section-header,
+   .info-grid, .metrics-strip, .action-btn …) comes from detail.css;
+   this file only adds the chart layer: SVG tracks, bars, donut,
+   legends and the tooltip.
+   ============================================================ */
+
+/* ---------- description text / legend ---------- */
+.viz-desc {
+    font-family: var(--font-serif);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--color-ink-2);
+    max-width: 82ch;
+    margin: -8px 0 16px;
+}
+
+.viz-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--color-muted);
+}
+
+.viz-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.viz-legend i {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+}
+
+/* ---------- SVG tracks ---------- */
+.viz-track {
+    border-bottom: 1px solid var(--color-rule);
+    margin-bottom: 14px;
+}
+
+.viz-track:last-of-type {
+    margin-bottom: 0;
+    border-bottom: none;
+}
+
+.viz-track svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.viz-track .tick-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    fill: var(--color-muted);
+}
+
+.viz-track .gene-label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    fill: var(--color-ink-2);
+}
+
+.viz-track .gene-rect {
+    cursor: pointer;
+}
+
+.viz-track .gene-rect:hover {
+    opacity: 1 !important;
+}
+
+/* ---------- focused-gene readout ---------- */
+.viz-readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 26px;
+    padding: 11px 0 0;
+    border-top: 1px solid var(--color-rule);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-ink-2);
+}
+
+.viz-readout b {
+    font-weight: 500;
+    color: var(--color-ink);
+}
+
+.viz-readout .kv {
+    color: var(--color-muted);
+}
+
+.viz-readout .g {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--color-ink);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* database ID in the readout (links to that AMR record page) */
+.viz-readout .viz-id {
+    color: var(--accent);
+    font-weight: 500;
+    border-bottom: 1px solid var(--accent-soft);
+}
+
+.viz-readout .viz-id:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+/* ---------- KPI strip (reuses .metric; drops the top rule .block already draws) ---------- */
+.viz-kpis.metrics-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: none;
+    margin-bottom: 26px;
+}
+
+/* Four-figure strip (DTI score context) */
+.viz-kpis.four.metrics-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* ---------- horizontal bars (shared by DTI and host breakdown) ---------- */
+.viz-bars {
+    margin-bottom: 4px;
+}
+
+.viz-bar {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr) 54px;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-rule-soft);
+}
+
+.viz-bar:last-child {
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.viz-bar.hosts {
+    grid-template-columns: 96px minmax(0, 1fr) 64px;
+}
+
+.viz-bar .viz-name {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
+    color: var(--color-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.viz-bar.current .viz-name {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.viz-track-bar {
+    position: relative;
+    height: 15px;
+    background: var(--color-bg-alt);
+}
+
+.viz-fill {
+    height: 100%;
+    background: var(--color-ink-2);
+    transition: width 0.2s;
+}
+
+.viz-fill.acc {
+    background: var(--accent);
+}
+
+.viz-bar .viz-val {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--color-muted);
+    text-align: right;
+}
+
+/* ---------- log / linear segment control ---------- */
+.viz-seg {
+    display: inline-flex;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.viz-seg button {
+    padding: 2px 8px;
+    background: transparent;
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+
+.viz-seg button.on {
+    background: var(--color-ink);
+    color: #fff;
+}
+
+/* ---------- donut + legend ---------- */
+.viz-donut {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+    flex-wrap: wrap;
+}
+
+.viz-donut svg {
+    flex: 0 0 172px;
+    width: 172px;
+    height: 172px;
+}
+
+.viz-res-legend {
+    flex: 1 1 420px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 44px;
+    min-width: 0;
+}
+
+.viz-res-row {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-rule-soft);
+    font-size: 12px;
+    color: var(--color-ink-2);
+}
+
+.viz-res-row i {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    transform: translateY(-1px);
+}
+
+.viz-res-row span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viz-res-row b {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--color-muted);
+}
+
+.viz-res-row.current span {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+/* ---------- DTI: the current row of a drug panel ---------- */
+/* `.sel` marks the row the visitor is looking at; `.current` alone only
+   recolours the label so the host bars on other pages stay unshaded. */
+.viz-bar.sel {
+    background: var(--accent-soft);
+}
+
+/* ---------- molecule card (PubChem structure + descriptors) ---------- */
+.viz-mol {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.viz-mol-img {
+    margin: 0;
+    border: 1px solid var(--color-rule);
+    background: #fff;
+    padding: 10px;
+    text-align: center;
+}
+
+.viz-mol-img img {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+}
+
+.viz-mol-img figcaption {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.viz-props {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--color-rule);
+}
+
+.viz-prop {
+    padding: 9px 0 10px;
+    border-bottom: 1px solid var(--color-rule-soft);
+}
+
+.viz-prop .l {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.viz-prop .v {
+    margin-top: 2px;
+    font-family: var(--font-serif);
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--color-ink);
+}
+
+.viz-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.viz-links a,
+.viz-links button {
+    padding: 7px 10px;
+    border: 1px solid var(--color-rule);
+    background: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    cursor: pointer;
+}
+
+.viz-links a:hover,
+.viz-links button:hover {
+    border-color: var(--color-ink);
+}
+
+.viz-smiles {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--color-muted);
+    word-break: break-all;
+}
+
+/* Few categories: one column keeps the count column next to the label instead of
+   spreading two rows across the whole card */
+.viz-res-legend.compact {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 420px;
+}
+
+/* ---------- empty / loading / footnote ---------- */
+.viz-empty {
+    padding: 20px 0 6px;
+    font-family: var(--font-serif);
+    font-size: 13.5px;
+    font-style: italic;
+    color: var(--color-muted);
+    line-height: 1.65;
+    max-width: 80ch;
+}
+
+.viz-loading {
+    padding: 18px 0 6px;
+    font-family: var(--font-serif);
+    font-size: 13.5px;
+    font-style: italic;
+    color: var(--color-muted);
+}
+
+.viz-foot {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+/* ---------- tooltip ---------- */
+#vizTip {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+    max-width: 320px;
+    padding: 7px 10px;
+    background: var(--color-ink);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    border-radius: var(--radius-sm);
+}
+
+#vizTip .muted {
+    color: #9aa6b5;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+    .viz-bar {
+        grid-template-columns: 132px minmax(0, 1fr) 48px;
+        gap: 10px;
+    }
+
+    .viz-bar.hosts {
+        grid-template-columns: 84px minmax(0, 1fr) 48px;
+    }
+
+    .viz-mol {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+}
+
+@media (max-width: 720px) {
+    .viz-donut {
+        gap: 24px;
+    }
+
+    .viz-res-legend {
+        grid-template-columns: minmax(0, 1fr);
+        flex-basis: 100%;
+    }
+
+    .viz-props {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

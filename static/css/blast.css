@@ -1,0 +1,269 @@
+/* ===== 全局容器 ===== */
+.blast-container {
+    max-width: 1180px;
+    margin: 32px auto;
+    padding: 0 24px;
+}
+
+/* ===== 卡片 ===== */
+.blast-card {
+    background: var(--color-paper);
+    padding: 40px 35px;
+    margin-bottom: 30px;
+    box-shadow: none;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-rule);
+}
+
+.blast-card h2 {
+    font-size: 1.8rem;
+    color: var(--shadow);
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+}
+
+.blast-card .subtitle {
+    color: var(--color-ink-2);
+    font-size: 0.95rem;
+    margin-bottom: 28px;
+    border-left: 4px solid var(--primary);
+    padding-left: 18px;
+    line-height: 1.5;
+}
+
+/* ===== 表单控件 ===== */
+.form-group {
+    margin-bottom: 30px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    color: var(--shadow);
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+}
+
+.form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    margin-top: 8px;
+}
+
+/* 单选按钮组 */
+.radio-group {
+    display: flex;
+    gap: 24px;
+    background: var(--color-bg-alt);
+    padding: 8px 22px;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-rule);
+}
+
+.radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    margin: 0;
+    color: var(--shadow);
+}
+
+.radio-group input[type="radio"] {
+    accent-color: var(--secondary);
+    width: 16px;
+    height: 16px;
+}
+
+/* 文本域 */
+textarea#sequenceInput {
+    width: 100%;
+    min-height: 170px;
+    padding: 16px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    font-family: 'Courier New', monospace;
+    font-size: 0.95rem;
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    background: var(--color-paper);
+}
+
+textarea#sequenceInput:focus {
+    outline: none;
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px var(--page-focus-ring);
+}
+
+/* 文件上传 */
+.file-upload-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.file-upload-wrapper input[type="file"] {
+    display: none;
+}
+
+.file-upload-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 24px;
+    background: var(--color-bg-alt);
+    border: 1px dashed var(--color-rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: 0.2s;
+    color: var(--shadow);
+    font-weight: 500;
+}
+
+.file-upload-label:hover {
+    background: var(--primary);
+    border-color: var(--secondary);
+}
+
+#fileNameDisplay {
+    font-size: 0.9rem;
+    color: var(--color-muted);
+}
+
+/* ===== 按钮 ===== */
+.btn-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 40px;
+    background: var(--shadow);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+}
+
+.btn-submit:hover {
+    background: var(--secondary);
+    transform: translateY(-3px);
+    box-shadow: none;
+}
+
+.btn-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* ===== 结果表格 ===== */
+#resultContainer {
+    display: none;
+    margin-top: 10px;
+}
+
+#resultContainer.visible {
+    display: block;
+}
+
+.result-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.result-stats .count {
+    font-weight: 600;
+    color: var(--shadow);
+}
+
+#ridDisplay {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
+
+.table-responsive {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-rule);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.data-table thead {
+    background: var(--color-bg-alt);
+    border-bottom: 2px solid var(--primary);
+}
+
+.data-table th {
+    padding: 14px 18px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.data-table td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--color-rule-soft);
+    vertical-align: middle;
+    word-break: break-word;
+}
+
+.data-table tbody tr:hover {
+    background: var(--color-bg-alt);
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.blast-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--color-muted);
+    font-style: italic;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 640px) {
+    .blast-card {
+        padding: 20px 16px;
+    }
+
+    .form-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .radio-group {
+        justify-content: center;
+    }
+
+    .btn-submit {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* 页标题统一走 head.css 的 .page-header（34px 衬线 / 700） */

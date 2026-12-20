@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!--
+  templates/report.html —— EvoTree 可视化报告页（Jinja 模板，逻辑在 static/js/report.js）
+
+  路由：GET /tools/evotree/report?job=<job_id>   （见 evotree/routes.py: report_page）
+
+  作用
+    - 展示单个任务的细节：样本定种信息 + 用 IGV.js 浏览用户样本相对参考基因组的差异
+    - 数据来自只读接口 GET /tools/evotree/jobs/<id>/report-data
+      以及 work/<job>/<sample>/ 下的 snippy 产物（VCF / BAM / BAI）
+    - 参考序列来自 db/species/<species>/ref/ref.fa
+    - 本页不含树组件；树的入口在工具栏的 Open tree
+
+  依赖
+    - IGV.js 3.0.2（与微生物详情页一致），走 CDN
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EvoTree · analysis report</title>
+
+  <!-- IGV：与 pathogen_detail 页面使用同一版本（本地 vendor，避免依赖 CDN） -->
+  <script src="{{ url_for('static', filename='vendor/igv/igv.min.js') }}?v={{ timestamp }}"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+  <link rel="stylesheet" href="{{ url_for('evotree.static', filename='css/evotree.css') }}?v={{ timestamp }}">
+</head>
+<body class="evotree-page report-page">
+{% include "head.html" %}
+
+<div class="evotree-page-head">
+  <nav class="breadcrumb">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/tools">Tools</a>
+    <span class="sep">/</span>
+    <a href="/tools/evotree/">EvoTree</a>
+    <span class="sep">/</span>
+    <span class="current">Report</span>
+  </nav>
+  <section class="page-header">
+    <h1>EvoTree</h1>
+    <p class="subtitle">Variant-level report. Browse where your assembly differs from the reference genome; one track per data source.</p>
+  </section>
+</div>
+
+{% if is_demo %}
+<div class="demo-banner-wrap">
+  <div class="demo-banner">
+    <strong>Example result (precomputed).</strong>
+    Four of 40 <em>Escherichia coli</em> genomes from the pork supply chain in central Thailand.
+    Source: <a href="https://doi.org/10.1371/journal.pone.0355459" target="_blank" rel="noopener">Nemidkanam et al., PLoS One 2026</a>
+    (PMID <a href="https://pubmed.ncbi.nlm.nih.gov/42594086/" target="_blank" rel="noopener">42594086</a>;
+    BioProject <a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1278890" target="_blank" rel="noopener">PRJNA1278890</a>;
+    CC BY 4.0).
+  </div>
+</div>
+{% endif %}
+
+<div id="app" class="report-app">
+  <!-- ================= 左侧：概览 + 样本列表 ================= -->
+  <aside id="report-sidebar">
+    <section>
+      <h2 class="section-header">Summary <span class="count">§ 01 · Summary</span></h2>
+      <div class="kv"><span>Job ID</span><strong id="rep-job">-</strong></div>
+      <div class="kv"><span>Species</span><strong id="rep-species">-</strong></div>
+      <div class="kv"><span>Samples</span><strong id="rep-samples">-</strong></div>
+      <div class="kv"><span>SNPs</span><strong id="rep-snps">-</strong></div>
+    </section>
+
+    <section>
+      <h2 class="section-header">Samples <span class="count">§ 02 · Samples</span></h2>
+      <p class="muted">Pick a sample to load its tracks in the browser.</p>
+      <div id="rep-sample-list" class="rep-sample-list"></div>
+    </section>
+
+    <section>
+      <h2 class="section-header">Reference <span class="count">§ 03 · Reference</span></h2>
+      <div class="kv"><span>Assembly</span><strong id="rep-ref">-</strong></div>
+      <p class="muted" id="rep-ref-note">Track 1 is the reference sequence; gene annotation is fetched from NCBI in the browser, then variants and reads are shown against it.</p>
+    </section>
+
+    <section id="rep-compare-panel" hidden>
+      <h2 class="section-header">Comparison <span class="count">§ 04 · Compare</span></h2>
+      <div class="kv"><span>Genome</span><strong id="rep-compare-acc">-</strong></div>
+      <div class="kv"><span>Differing sites</span><strong id="rep-compare-diff">-</strong></div>
+      <div class="kv"><span>Shared</span><strong id="rep-compare-shared">-</strong></div>
+      <p class="muted" id="rep-compare-note"></p>
+      <p class="rep-compare-legend">
+        <span><i class="cmp-dot cmp-user"></i>only in your sample</span>
+        <span><i class="cmp-dot cmp-neighbor"></i>only in this genome</span>
+        <span><i class="cmp-dot cmp-diff"></i>different allele</span>
+      </p>
+      <ul id="rep-compare-list" class="rep-compare-list"></ul>
+      <p class="detail-actions">
+        <a id="rep-compare-download" class="rep-file-link" href="#" hidden>Download differences (TSV)</a>
+      </p>
+    </section>
+  </aside>
+
+  <!-- ================= 右侧：浏览器 ================= -->
+  <main id="report-panel">
+    <div id="report-toolbar">
+      <div class="rep-current">
+        <span class="rep-current-label">Sample</span>
+        <strong id="rep-current-sample">-</strong>
+      </div>
+      <div class="toolbar-actions">
+        <button id="rep-tree-btn" type="button">Open tree</button>
+        <a id="rep-vcf-link" class="rep-file-link" href="#" hidden>Download VCF</a>
+        <a id="rep-bam-link" class="rep-file-link" href="#" hidden>Download BAM</a>
+      </div>
+    </div>
+    <div id="rep-status" class="rep-status">Loading the report…</div>
+    <div id="igv-container"></div>
+    <div id="rep-error" class="error-text" hidden></div>
+  </main>
+</div>
+
+<script>
+  // 路由前缀注入：页面挂在 /tools/evotree 下，JS 里所有 fetch / 跳转都基于它
+  window.EVOTREE = {
+    apiBase: "{{ api_base }}",
+    treeUrl: "{{ tree_url }}",
+    reportUrl: "{{ report_url }}",
+    uploadUrl: "{{ api_base }}"
+  };
+</script>
+<script src="{{ url_for('evotree.static', filename='js/report.js') }}?v={{ timestamp }}"></script>
+</body>
+</html>

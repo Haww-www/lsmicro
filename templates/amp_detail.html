@@ -1,0 +1,346 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - AMP Detail{% endblock %}
+
+{% block content %}
+    <div class="detail-page">
+        {% set amp = amp_data.data if amp_data else none %}
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/amp">AMP</a>
+            <span class="sep">/</span>
+            <span class="current">{{ amp.id if amp else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (amp.name or 'Antimicrobial Peptide') if amp else 'AMP Details' %}
+                {% set subtitle_parts = [] %}
+                {% if amp %}
+                    {% if amp.id %}{% set _ = subtitle_parts.append('ID <strong>' ~ amp.id ~ '</strong>') %}{% endif %}
+                    {% if amp.length %}{% set _ = subtitle_parts.append(amp.length ~ ' aa') %}{% endif %}
+                    {% if amp.source %}{% set _ = subtitle_parts.append(amp.source) %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadDetailBtn", "label": "Details"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+        </section>
+
+        {% if amp %}
+        <!-- § 01 Basic information -->
+        <section class="block">
+            <h2 class="section-header">Basic Information <span class="count">§ 01 · Basic</span></h2>
+            <div class="info-grid">
+                {% if amp.id %}
+                <div class="info-item">
+                    <div class="info-label">AMP ID</div>
+                    <div class="info-value">{{ amp.id }}</div>
+                </div>
+                {% endif %}
+                {% if amp.name %}
+                <div class="info-item">
+                    <div class="info-label">Name</div>
+                    <div class="info-value">{{ amp.name }}</div>
+                </div>
+                {% endif %}
+                {% if amp.length %}
+                <div class="info-item">
+                    <div class="info-label">Length (aa)</div>
+                    <div class="info-value">{{ amp.length }}</div>
+                </div>
+                {% endif %}
+                {% if amp.activity %}
+                <div class="info-item">
+                    <div class="info-label">Activity</div>
+                    <div class="info-value">{{ amp.activity }}</div>
+                </div>
+                {% endif %}
+                {% if amp.synthesis_type %}
+                <div class="info-item">
+                    <div class="info-label">Synthesis Type</div>
+                    <div class="info-value">{{ amp.synthesis_type }}</div>
+                </div>
+                {% endif %}
+                {% if amp.validation %}
+                <div class="info-item">
+                    <div class="info-label">Validation</div>
+                    <div class="info-value">{{ amp.validation }}</div>
+                </div>
+                {% endif %}
+                {% if amp.protein_existence %}
+                <div class="info-item">
+                    <div class="info-label">Protein Existence</div>
+                    <div class="info-value">{{ amp.protein_existence }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 02 Sequence & source -->
+        <section class="block">
+            <h2 class="section-header">Sequence &amp; Source <span class="count">§ 02 · Sequence</span></h2>
+            <div class="info-grid">
+                {% if amp.sequence %}
+                <div class="info-item full-width">
+                    <div class="info-label">Sequence</div>
+                    <div class="info-value">{{ amp.sequence }}</div>
+                </div>
+                {% endif %}
+                {% if amp.source %}
+                <div class="info-item">
+                    <div class="info-label">Source</div>
+                    <div class="info-value">{{ amp.source }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 03 External databases -->
+        <section class="block">
+            <h2 class="section-header">External Databases <span class="count">§ 03 · External</span></h2>
+            <div class="info-grid">
+                {% if amp.dbaasp_id %}
+                <div class="info-item full-width">
+                    <div class="info-label">DBAASP</div>
+                    <div class="info-value db-link-group">
+                        {% set ids = amp.dbaasp_id.split(';') %}
+                        {% for id in ids %}
+                        {% set trimmed = id.strip() %}
+                        {% if trimmed %}
+                        <a href="https://www.dbaasp.org/peptide-card?id={{ trimmed }}" target="_blank" rel="noopener">{{ trimmed
+                            }}</a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if amp.camp_id %}
+                <div class="info-item full-width">
+                    <div class="info-label">CAMP</div>
+                    <div class="info-value db-link-group">
+                        {% set ids = amp.camp_id.split(';') %}
+                        {% for id in ids %}
+                        {% set trimmed = id.strip() %}
+                        {% if trimmed %}
+                        <a href="https://camp.bicnirrh.res.in/seqDisp.php?id={{ trimmed }}" target="_blank" rel="noopener">{{ trimmed
+                            }}</a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if amp.ampdb_id %}
+                <div class="info-item full-width">
+                    <div class="info-label">AMPDB</div>
+                    <div class="info-value db-link-group">
+                        {% set ids = amp.ampdb_id.split(';') %}
+                        {% for id in ids %}
+                        {% set trimmed = id.strip() %}
+                        {% if trimmed %}
+                        {{ trimmed }}
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 04 Antimicrobial assay results -->
+        <section class="block">
+            <h2 class="section-header">Antimicrobial Assay Results <span class="count">§ 04 · Assay</span></h2>
+            <div class="table-container">
+                <table class="data-table" id="assay-table">
+                    <thead>
+                        <tr>
+                            <th>Organism</th>
+                            <th>MIC Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assay-body">
+                        <tr>
+                            <td colspan="2" class="loading-message">Loading assay data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-controls">
+                <button id="prevAssayPage" disabled>Prev</button>
+                <span id="assayPageInfo">Page 1 of 1</span>
+                <button id="nextAssayPage" disabled>Next</button>
+            </div>
+        </section>
+        {% else %}
+        <div class="empty-message">
+            AMP data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json" id="amp-data">{%- filter trim -%}{{ amp_data | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        window.goBack = () => goBack('/amp');
+
+        (function () {
+            // ========== Parse AMP data ==========
+            let amp = null;
+            const scriptElem = document.getElementById('amp-data');
+            if (scriptElem) {
+                try {
+                    const rawJson = scriptElem.textContent.trim();
+                    if (rawJson) {
+                        const obj = JSON.parse(rawJson);
+                        if (obj && typeof obj === 'object' && obj.data) {
+                            amp = obj.data;
+                        } else {
+                            amp = obj;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Failed to parse amp-data:', e);
+                }
+            }
+
+            if (!amp) {
+                document.getElementById('assay-body').innerHTML = '<tr><td colspan="2" class="empty-message">No data available</td></tr>';
+                return;
+            }
+
+            // ========== Parse assay string ==========
+            function parseAssay(assayStr) {
+                if (!assayStr) return [];
+
+                const items = [];
+                let current = '';
+                let depth = 0;
+                for (let i = 0; i < assayStr.length; i++) {
+                    const ch = assayStr[i];
+                    if ((ch === ',' || ch === ';') && depth === 0) {
+                        if (current.trim()) items.push(current.trim());
+                        current = '';
+                    } else {
+                        if (ch === '(' || ch === '[') depth++;
+                        else if (ch === ')' || ch === ']') depth--;
+                        current += ch;
+                    }
+                }
+                if (current.trim()) items.push(current.trim());
+
+                const results = [];
+                const regex = /^\s*([^()\[\]]+?)\s*[\(\[][^()\[\]]*?MIC\s*=\s*([^)\]]+)[\)\]]/i;
+                for (const item of items) {
+                    const match = item.match(regex);
+                    if (match) {
+                        results.push({
+                            organism: match[1].trim(),
+                            mic: match[2].trim()
+                        });
+                    }
+                }
+                return results;
+            }
+
+            const assayData = parseAssay(amp.assay);
+            const perPage = 10;
+            let currentPage = 1;
+            let totalPages = Math.ceil(assayData.length / perPage) || 1;
+
+            // ========== Render table ==========
+            function renderAssayTable(page) {
+                const tbody = document.getElementById('assay-body');
+                if (assayData.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="2" class="empty-message">No assay results found.</td></tr>';
+                    return;
+                }
+                const start = (page - 1) * perPage;
+                const end = Math.min(start + perPage, assayData.length);
+                const pageItems = assayData.slice(start, end);
+
+                let html = '';
+                pageItems.forEach(item => {
+                    html += `<tr>
+                        <td class="col-name">${item.organism}</td>
+                        <td class="col-mono">${item.mic}</td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html;
+            }
+
+            function updatePagination() {
+                document.getElementById('assayPageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+                document.getElementById('prevAssayPage').disabled = (currentPage <= 1);
+                document.getElementById('nextAssayPage').disabled = (currentPage >= totalPages);
+            }
+
+            function loadAssayPage(page) {
+                currentPage = Math.min(Math.max(page, 1), totalPages);
+                renderAssayTable(currentPage);
+                updatePagination();
+            }
+
+            document.getElementById('prevAssayPage').addEventListener('click', function () {
+                if (currentPage > 1) loadAssayPage(currentPage - 1);
+            });
+            document.getElementById('nextAssayPage').addEventListener('click', function () {
+                if (currentPage < totalPages) loadAssayPage(currentPage + 1);
+            });
+
+            if (assayData.length > 0) {
+                loadAssayPage(1);
+            } else {
+                document.getElementById('assay-body').innerHTML = '<tr><td colspan="2" class="empty-message">No assay results.</td></tr>';
+                document.getElementById('prevAssayPage').disabled = true;
+                document.getElementById('nextAssayPage').disabled = true;
+                document.getElementById('assayPageInfo').textContent = 'Page 1 of 1';
+            }
+
+            // ========== Download detail (CSV) ==========
+            document.getElementById('downloadDetailBtn')?.addEventListener('click', function () {
+                const btn = this;
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Generating...';
+
+                // Define the fields to export
+                const fields = [
+                    'id', 'name', 'length', 'activity', 'synthesis_type',
+                    'sequence', 'source', 'protein_existence', 'validation',
+                    'ampdb_id', 'camp_id', 'dbaasp_id', 'assay'
+                ];
+
+                const row = {};
+                fields.forEach(f => {
+                    row[f] = amp[f] !== undefined && amp[f] !== null ? amp[f] : '';
+                });
+
+                const headers = fields;
+                const values = headers.map(h => escapeCsvCell(row[h]));
+                const csvContent = [headers.join(','), values.join(',')].join('\n');
+
+                downloadBlob(`amp_${amp.id || 'detail'}.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            });
+        })();
+    </script>
+{% endblock %}

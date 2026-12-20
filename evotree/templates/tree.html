@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<!--
+  templates/tree.html —— EvoTree 建树页（Jinja 模板，逻辑在 static/js/tree.js）
+
+  路由：GET /tools/evotree/tree?job=<job_id>   （见 evotree/routes.py: tree_page）
+
+  作用
+    - 只负责展示已完成的任务：从 URL 读取 ?job=<job_id>，
+      用 GET /tools/evotree/jobs/<id>/result 拿到 species / ani / warning / newick / metadata / annotation
+    - 上传与进度在上一页 templates/upload.html（POST /tools/evotree/jobs + SSE）完成；
+      本页在树渲染成功之后才展开侧栏（Summary / Filter nodes / Node details）
+    - 用 phylotree.js 渲染交互树：用户样本红色高亮、点节点看详情、点内部节点折叠/展开、切换布局、
+      导出 Newick / SVG
+    - 节点样式：颜色 = 宿主（Host），形状 = 采集地（Country），右上角自动生成图例；
+      映射来自 result.metadata，metadata 由后端读取 db/species/<species>/metadata.tsv
+    - 批量上传时 result.metadata 里会有多个 isUser 节点，统一按砖红色高亮并显示样本名
+    - 注释诊断不显示在页面上：result.annotation 的来源 / 命中数只写浏览器 Console
+      （`[evotree] metadata ... annotation x/y matched`），页面上靠节点颜色和图例体现
+    - 侧栏 Filter nodes：按宿主 / 采集地隐藏叶节点（用户样本始终保留）。
+      做法是按条件裁剪 newick 后重绘；导出 Newick 导出的是当前视图
+    - 界面不放提示性文案：搜索、布局、导出等操作不显示状态行，失败只写 console
+    - 所有展示给用户的目录都是相对写法（db/...、work/...），不暴露服务器绝对路径
+
+  页面文案与报错全部为英文（面向使用者）；代码注释保留中文便于维护。
+
+  依赖（顺序固定）
+    1) phylotree.css
+    2) d3 v3 —— 必须是 v3，不能换成 v7
+    3) underscore —— phylotree 0.1.x 内部依赖全局 `_`
+    4) phylotree.js —— 使用 0.1.10 的经典 API
+    目前走 CDN；若服务器不能出网，把这三个文件下载到 static/vendor/ 并改成本地路径即可。
+
+  依赖版本说明（重要）
+    - 需求里写的 `https://cdn.jsdelivr.net/npm/phylotree@1/build/phylotree.min.js`
+      实际是 404（npm 包里的产物在 dist/ 下，没有 build/ 目录）。
+    - 更重要的是 phylotree 1.x 内部用的是 d3 v6 的 `d3.hierarchy`，
+      和“必须 d3 v3”冲突（加载 1.x + d3 v3 会报
+      `phylotree.phylotree is not a constructor`）。
+    - 因此这里固定使用与 d3 v3 真正兼容的 phylotree 0.1.10 经典 API：
+        var tree = d3.layout.phylotree(container);
+        tree.svg(d3.select(svg));
+        tree.options({...});
+        tree.size([height, width]);
+        tree(newick);
+        tree.layout();
+      旧版没有 `tree.on("node.click")` / `search_nodes` / `traverse_and_update`，
+      对应位置用 DOM 点击绑定、文字高亮、`traverse_and_compute` 兜底。
+
+  如何运行
+    主站：http://<host>/tools/evotree/ 上传数据，任务完成后在上传页点 Open tree 进入
+    /tools/evotree/tree?job=<job_id>（不会自动跳转）。
+    单独调试：cd evotree && python routes.py，访问 http://localhost:8000/tools/evotree/
+    若 CDN 不可用，控制台会记录一条警告，页面其他功能不受影响。
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EvoTree · phylogenetic tree</title>
+
+  <!-- 注意：phylotree 0.1.x 依赖 d3 v3（不是 v7），且必须有全局 underscore -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/phylotree/phylotree.css') }}?v={{ timestamp }}">
+  <script src="{{ url_for('static', filename='vendor/d3/d3.v3.min.js') }}?v={{ timestamp }}"></script>
+  <script src="{{ url_for('static', filename='vendor/underscore/underscore-min.js') }}?v={{ timestamp }}"></script>
+  <script src="{{ url_for('static', filename='vendor/phylotree/phylotree.js') }}?v={{ timestamp }}"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ timestamp }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/head.css') }}?v={{ timestamp }}">
+  <link rel="stylesheet" href="{{ url_for('evotree.static', filename='css/evotree.css') }}?v={{ timestamp }}">
+</head>
+<body class="evotree-page">
+{% include "head.html" %}
+
+<div class="evotree-page-head">
+  <nav class="breadcrumb">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/tools">Tools</a>
+    <span class="sep">/</span>
+    <a href="/tools/evotree/">EvoTree</a>
+    <span class="sep">/</span>
+    <span class="current">Tree</span>
+  </nav>
+  <section class="page-header">
+    <h1>EvoTree</h1>
+    <p class="subtitle">Phylogenetic tree of the analysed samples. Nodes are coloured by host and shaped by country; use the filters to focus on a subset.</p>
+  </section>
+</div>
+
+{% if is_demo %}
+<div class="demo-banner-wrap">
+  <div class="demo-banner">
+    <strong>Example result (precomputed).</strong>
+    Four of 40 <em>Escherichia coli</em> genomes from the pork supply chain in central Thailand.
+    Source: <a href="https://doi.org/10.1371/journal.pone.0355459" target="_blank" rel="noopener">Nemidkanam et al., PLoS One 2026</a>
+    (PMID <a href="https://pubmed.ncbi.nlm.nih.gov/42594086/" target="_blank" rel="noopener">42594086</a>;
+    BioProject <a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1278890" target="_blank" rel="noopener">PRJNA1278890</a>;
+    CC BY 4.0).
+  </div>
+</div>
+{% endif %}
+
+<div id="app">
+  <!-- ================= 左侧栏：树渲染完成前整块隐藏 ================= -->
+  <aside id="sidebar" hidden>
+    <section id="summary-panel" hidden>
+      <h2 class="section-header">Summary <span class="count">§ 01 · Summary</span></h2>
+      <div class="kv"><span>Species</span><strong id="res-species">-</strong></div>
+      <div class="kv"><span>Reference</span><strong id="res-reference">-</strong></div>
+      <div class="kv"><span>ANI</span><strong id="res-ani">-</strong></div>
+      <div class="kv"><span>Model</span><strong id="res-model">-</strong></div>
+      <div class="kv" id="res-snps-row" hidden><span>SNPs</span><strong id="res-snps">-</strong></div>
+      <div id="res-warning" class="warning" hidden></div>
+      <table id="sample-table" class="sample-table" hidden>
+        <thead>
+          <tr><th>Sample</th><th>Species</th><th>ANI</th><th>SNPs</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div id="ani-block" class="ani-block" hidden>
+        <div class="filter-title">ANI to candidate species</div>
+        <div id="ani-chart" class="ani-chart"></div>
+        <p class="ani-note">95% is the species threshold; bars below it are highlighted.</p>
+      </div>
+    </section>
+
+    <section id="detail-panel" hidden>
+      <h2 class="section-header">Node details <span class="count">§ 02 · Details</span></h2>
+      <div id="node-detail" class="muted"></div>
+    </section>
+
+    <section id="filter-panel" hidden>
+      <h2 class="section-header">Filter nodes <span class="count">§ 03 · Filter</span></h2>
+      <p class="filter-hint">Host is the primary filter: pick hosts (or All hosts) and the country list follows. Changing hosts resets the country selection.</p>
+      <div id="filter-hosts-block" class="filter-group" hidden>
+        <div class="filter-title">Host</div>
+        <div id="filter-hosts" class="filter-items"></div>
+      </div>
+      <div id="filter-countries-block" class="filter-group" hidden>
+        <div class="filter-title">Country</div>
+        <div id="filter-countries" class="filter-items"></div>
+      </div>
+      <button id="filter-all-btn" type="button">Show all nodes</button>
+    </section>
+
+    <section id="annotation-panel" hidden>
+      <h2 class="section-header">Annotations <span class="count">§ 04 · Annotate</span></h2>
+      <p class="filter-hint">Only the samples you uploaded can be corrected here. Applying a change re-colours the nodes and rebuilds the legend, filters and exports. Type the host and country freely.</p>
+      <div id="annotation-list" class="anno-list"></div>
+      <div class="anno-actions">
+        <button id="annotation-apply" type="button" disabled>Apply changes</button>
+        <button id="annotation-reset" type="button" disabled>Reset to uploaded</button>
+      </div>
+      <p id="annotation-status" class="anno-status" hidden></p>
+    </section>
+  </aside>
+
+  <!-- ================= 右侧画布 ================= -->
+  <main id="canvas-panel">
+    <!-- 批量样本落在多个物种时显示：每棵树一个页签 -->
+    <div id="species-tabs" class="species-tabs" hidden></div>
+    <div id="toolbar">
+      <div class="toolbar-row toolbar-row-main">
+        <div class="toolbar-actions">
+          <button id="layout-btn" type="button">Layout (current: rectangular)</button>
+          <button id="reset-btn" type="button">Reset view</button>
+          <button id="svg-btn" type="button">Download SVG</button>
+          <button id="nwk-btn" type="button">Download Newick</button>
+          <button id="report-btn" type="button">Report · variants</button>
+        </div>
+      </div>
+      <div class="toolbar-row toolbar-row-sliders">
+        <label class="tool-slider" for="label-size">
+          <span>Text</span>
+          <input id="label-size" type="range" min="8" max="30" step="1" value="15">
+          <output id="label-size-value" for="label-size">15</output>
+        </label>
+        <label class="tool-slider" for="node-size">
+          <span>Node</span>
+          <input id="node-size" type="range" min="50" max="250" step="10" value="100">
+          <output id="node-size-value" for="node-size">100%</output>
+        </label>
+        <label class="tool-slider" for="branch-size">
+          <span>Branch</span>
+          <input id="branch-size" type="range" min="0.5" max="8" step="0.5" value="2">
+          <output id="branch-size-value" for="branch-size">2</output>
+        </label>
+        <label class="tool-slider" for="spread-size" title="放大画布：环形图靠增大半径拉开叶间距，矩形图靠增大行距">
+          <span>Spread</span>
+          <input id="spread-size" type="range" min="100" max="300" step="10" value="100">
+          <output id="spread-size-value" for="spread-size">100%</output>
+        </label>
+      </div>
+    </div>
+    <div id="tree-stage">
+      <div id="tree-container"></div>
+      <div id="tree-legend" class="legend" hidden></div>
+    </div>
+    <div id="tree-error" class="error-text" hidden></div>
+  </main>
+</div>
+
+<script>
+  // 路由前缀注入：页面挂在 /tools/evotree 下，JS 里所有 fetch / 跳转都基于它
+  window.EVOTREE = {
+    apiBase: "{{ api_base }}",
+    treeUrl: "{{ tree_url }}",
+    reportUrl: "{{ report_url }}",
+    uploadUrl: "{{ api_base }}"
+  };
+</script>
+<script src="{{ url_for('evotree.static', filename='js/tree.js') }}?v={{ timestamp }}"></script>
+</body>
+</html>

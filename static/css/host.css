@@ -1,0 +1,206 @@
+/* ============================================================
+   host.css —— 宿主页（/host 总览 + /host/<宿主>）
+   复用 tokens.css / head.css / detail.css 的版式，仅补充宿主页专用样式
+   ============================================================ */
+
+/* ---------- 指标条：宿主页只有 3 项 ---------- */
+.metrics-strip.is-three {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---------- § 01 宿主总览卡片 ---------- */
+.host-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.host-card {
+    display: block;
+    padding: 20px 22px 18px;
+    border: 1px solid var(--color-rule);
+    border-top: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.host-card:hover {
+    border-color: var(--color-ink-2);
+    box-shadow: 0 6px 18px rgba(26, 35, 50, 0.07);
+    transform: translateY(-2px);
+}
+
+.host-card-name {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+}
+
+.host-card-sci {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--font-serif);
+    font-size: 13px;
+    color: var(--color-muted);
+}
+
+.host-card-desc {
+    font-family: var(--font-serif);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--color-ink-2);
+    margin: 12px 0 16px;
+}
+
+.host-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 0 0 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-rule-soft);
+}
+
+.host-stat {
+    margin: 0;
+}
+
+.host-stat dt {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 4px;
+}
+
+.host-stat dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.host-card-link {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.host-card:hover .host-card-link {
+    color: var(--accent);
+}
+
+/* ---------- 宿主页表格补充列 ---------- */
+.data-table .col-num {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--color-ink-2);
+}
+
+.data-table .col-link {
+    width: 44px;
+    text-align: right;
+}
+
+.row-link {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--color-muted);
+    text-decoration: none;
+}
+
+.row-link:hover {
+    color: var(--accent);
+}
+
+/* ---------- 版块底部说明（沿用首页 block-note 的学术风） ---------- */
+.host-note {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-rule-soft);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 12.5px;
+    color: var(--color-muted);
+    line-height: 1.6;
+}
+
+/* ---------- 页头右侧地理分布地图（版式与首页 hero 一致） ---------- */
+.header-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.1fr);
+    gap: 48px;
+    align-items: center;
+}
+
+.header-text {
+    min-width: 0;
+}
+
+.header-map {
+    min-width: 0;
+}
+
+/* 背景透明：地图直接落在页面底色上，无边框无圆角（同首页） */
+.map-frame {
+    background: transparent;
+}
+
+#map {
+    width: 100%;
+    height: 380px;
+    background: transparent;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1080px) {
+    .host-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    /* 页头改上下堆叠：标题在上，地图在下 */
+    .header-split {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    #map {
+        height: 340px;
+    }
+
+    /* 宿主页指标条只有 3 项：窄屏直接单列，并去掉残留的右侧分隔线 */
+    .metrics-strip.is-three {
+        grid-template-columns: 1fr;
+    }
+
+    .metrics-strip.is-three .metric {
+        border-right: none;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .metrics-strip.is-three .metric:last-child {
+        border-bottom: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .host-grid {
+        grid-template-columns: 1fr;
+    }
+}

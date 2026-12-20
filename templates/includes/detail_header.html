@@ -1,0 +1,6 @@
+<div class="org-name-block">
+    <h1 class="org-name">{{ header_title }}</h1>
+    {% if header_subtitle is defined and header_subtitle %}
+    <div class="org-strain">{{ header_subtitle | safe }}</div>
+    {% endif %}
+</div>

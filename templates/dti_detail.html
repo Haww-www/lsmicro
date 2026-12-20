@@ -1,0 +1,285 @@
+{% extends "base_detail.html" %}
+
+{% block title %}LSmicro - Drug-Target Interaction Details{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="/static/css/viz.css?v={{ timestamp }}">
+{% endblock %}
+
+{% block content %}
+    <div class="detail-page" id="dtiViz" data-dti-id="{{ detail.data[0].dti_id if detail.data else '' }}">
+        {% set data = detail.data[0] if detail.data else none %}
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <a href="/dti">DTI</a>
+            <span class="sep">/</span>
+            <span class="current">{{ data.dti_id if data else 'Detail' }}</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                {% set header_title = (data.drug_name or 'Drug–Target Interaction') if data else 'Drug-Target Interaction Details' %}
+                {% set subtitle_parts = [] %}
+                {% if data %}
+                    {% if data.chembl_id %}{% set _ = subtitle_parts.append('ChEMBL <strong>' ~ data.chembl_id ~ '</strong>') %}{% endif %}
+                    {% if data.amr_id is not none %}{% set _ = subtitle_parts.append('AMR <strong>' ~ data.amr_id ~ '</strong>') %}{% endif %}
+                {% endif %}
+                {% set header_subtitle = subtitle_parts | join(' · ') %}
+                {% include "includes/detail_header.html" %}
+
+                <div class="header-actions">
+                    <div class="action-row">
+                        <button class="action-btn" onclick="goBack()">← Back</button>
+
+                        {% if data and data.amr_id %}
+                        <a href="/amr/detail/{{ data.amr_id }}" class="action-btn" id="amrBtn">
+                            AMR Detail
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% set download_buttons = [
+                        {"id": "downloadMetadataBtn", "label": "Interaction Details"},
+                    ] %}
+                    {% include "includes/detail_download.html" %}
+                </div>
+            </div>
+        </section>
+
+        {% if data %}
+        <!-- § 01 Drug–target interaction information -->
+        <section class="block">
+            <h2 class="section-header">Drug–Target Interaction Information <span class="count">§ 01 · DTI</span></h2>
+            <div class="info-grid">
+                {% if data.drug_name %}
+                <div class="info-item">
+                    <div class="info-label">Drug Name</div>
+                    <div class="info-value">{{ data.drug_name }}</div>
+                </div>
+                {% endif %}
+
+                {% if data.chembl_id %}
+                <div class="info-item">
+                    <div class="info-label">ChEMBL ID</div>
+                    <div class="info-value">
+                        <a href="https://www.ebi.ac.uk/chembl/compound_report_card/{{ data.chembl_id }}"
+                           target="_blank" rel="noopener noreferrer">
+                            {{ data.chembl_id }}
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if data.action_type %}
+                <div class="info-item">
+                    <div class="info-label">Action Type</div>
+                    <div class="info-value">
+                        <span class="action-badge">{{ data.action_type }}</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if data.mechanism %}
+                <div class="info-item">
+                    <div class="info-label">Mechanism</div>
+                    <div class="info-value">{{ data.mechanism }}</div>
+                </div>
+                {% endif %}
+
+                {% if data.amr_id is not none %}
+                <div class="info-item">
+                    <div class="info-label">AMR ID</div>
+                    <div class="info-value">
+                        <a class="internal-link" href="/amr/detail/{{ data.amr_id }}">
+                            {{ data.amr_id }}
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if data.score is not none %}
+                <div class="info-item">
+                    <div class="info-label">Score</div>
+                    <div class="info-value score-value">{{ "%.2f"|format(data.score|float) }}</div>
+                </div>
+                {% endif %}
+
+                {% if data.dti_id is not none %}
+                <div class="info-item">
+                    <div class="info-label">DTI ID</div>
+                    <div class="info-value">{{ data.dti_id }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- § 02 Score context: where this score sits in the database -->
+        <section class="block">
+            <h2 class="section-header">Score context <span class="count">§ 02 · Score</span></h2>
+            <p class="viz-desc">
+                How strong this prediction is, both inside the database as a whole and inside the drug's own
+                prediction set. The same docking score means different things for a compound that hits 4,000
+                proteins and one that hits 35,000, so the drug-level view is shown next to the global one.
+            </p>
+            <div class="metrics-strip viz-kpis four">
+                <div class="metric">
+                    <div class="metric-value" id="kpiScore">…</div>
+                    <div class="metric-label">This score</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="kpiPct">…</div>
+                    <div class="metric-label">Global percentile</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="kpiNorm">…</div>
+                    <div class="metric-label">Of this target's best</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="kpiRank">…</div>
+                    <div class="metric-label">Rank in drug panel</div>
+                </div>
+            </div>
+            <div class="viz-track" id="histChart"><div class="viz-loading">Loading score distribution…</div></div>
+            <p class="viz-foot" id="histFoot"></p>
+        </section>
+
+        <!-- § 03 Predicted drugs: the same target, every drug in the model -->
+        <section class="block">
+            <h2 class="section-header">Predicted drugs for the same target <span class="count" id="panelMeta">§ 03 · Panel</span></h2>
+            <p class="viz-desc">
+                The same predicted protein, ranked by docking score against every drug in the model. Every
+                AMR record carries up to 20 such predictions; the current interaction is highlighted. Bars use
+                the score normalised to this target's best hit, so they compare drugs against the same protein
+                rather than across the whole database.
+            </p>
+            <div class="viz-legend">
+                <span><i style="background:#8b2e2e"></i>current interaction</span>
+                <span><i style="background:#4a5568"></i>other predictions</span>
+            </div>
+            <div class="viz-bars" id="panelBars"><div class="viz-loading">Loading predictions…</div></div>
+            <div class="viz-readout" id="panelReadout"></div>
+        </section>
+
+        <!-- § 04 Molecule: structure and descriptors from PubChem -->
+        <section class="block">
+            <h2 class="section-header">Molecule <span class="count" id="molMeta">§ 04 · PubChem</span></h2>
+            <p class="viz-desc">
+                Compound identity and basic physicochemical properties pulled live from PubChem, with links
+                out to ChEMBL, DrugBank and PubChem. The database stores only the ChEMBL identifier, so the
+                structure and descriptors have to come from an external service.
+            </p>
+            <div class="viz-mol">
+                <figure class="viz-mol-img">
+                    <img id="molImg" alt="2D structure from PubChem" width="230" height="230">
+                    <figcaption id="molCap">loading structure…</figcaption>
+                </figure>
+                <div>
+                    <div class="viz-props" id="molProps"></div>
+                    <div class="viz-links">
+                        <a id="chemblLink" href="#" target="_blank" rel="noopener">ChEMBL</a>
+                        <a id="pubchemLink" href="#" target="_blank" rel="noopener">PubChem</a>
+                        <a id="drugbankLink" href="#" target="_blank" rel="noopener">DrugBank</a>
+                        <a href="https://www.swissadme.ch/" target="_blank" rel="noopener">SwissADME</a>
+                        <button type="button" id="copySmiles">Copy SMILES</button>
+                    </div>
+                    <div class="viz-smiles" id="molSmiles"></div>
+                </div>
+            </div>
+        </section>
+        {% else %}
+        <div class="empty-message">
+            DTI data not found.
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="application/json" id="dti-data">{%- filter trim -%}{{ detail | tojson }}{%- endfilter -%}</script>
+    <script type="module">
+        import { goBack, parseDataScript, escapeCsvCell, downloadBlob } from "/static/js/shared/detail-utils.js";
+
+        // Go back to the previous page
+        window.goBack = () => goBack('/dti');
+
+        (function () {
+            // Parse DTI data
+            const dtiData = parseDataScript('dti-data');
+            const dtiId = (dtiData && dtiData.dti_id) ? dtiData.dti_id : null;
+
+            // Download Interaction Details (CSV)
+            function downloadMetadata() {
+                if (!dtiId) {
+                    alert('DTI ID not found.');
+                    return;
+                }
+
+                const btn = document.getElementById('downloadMetadataBtn');
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Fetching...';
+
+                // Query details by dti.id
+                const query = {
+                    main_table: 'dti',
+                    conditions: [{ field: 'dti.id', op: '=', value: dtiId }],
+                    joins: [
+                        { table: 'drug', type: 'left', on: 'dti.drug_id = drug.drug_id' }
+                    ],
+                    select_fields: [
+                        'dti.id AS dti_id',
+                        'dti.score AS score',
+                        'dti.amr_id AS amr_id',
+                        'drug.name AS drug_name',
+                        'drug.drug_id AS chembl_id',
+                        'drug.action_type AS action_type',
+                        'drug.mechanism AS mechanism',
+                    ]
+                };
+
+                fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(query)
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(res => {
+                    if (res.code !== 200) throw new Error(res.message || 'Query failed');
+                    const data = res.data || [];
+                    if (data.length === 0) {
+                        alert('No data found for this DTI ID.');
+                        return;
+                    }
+
+                    // Use the backend-returned field order as CSV headers
+                    const headers = Object.keys(data[0]);
+                    const rows = data.map(row =>
+                        headers.map(field => escapeCsvCell(row[field])).join(',')
+                    );
+                    const csvContent = [headers.join(','), ...rows].join('\n');
+
+                    downloadBlob(`dti_${dtiId}_interaction_details.csv`, '\uFEFF' + csvContent, 'text/csv;charset=utf-8;');
+                })
+                .catch(error => {
+                    console.error('Download failed:', error);
+                    alert('Failed to download data: ' + error.message);
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                });
+            }
+
+            // Bind download button
+            document.getElementById('downloadMetadataBtn')?.addEventListener('click', downloadMetadata);
+        })();
+    </script>
+    <script type="module" src="/static/js/pages/dti_detail_viz.js?v={{ timestamp }}"></script>
+{% endblock %}

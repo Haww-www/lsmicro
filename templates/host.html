@@ -1,0 +1,71 @@
+{% extends "base_host.html" %}
+
+{% block title %}LSmicro - Hosts{% endblock %}
+
+{% block content %}
+    <div class="detail-page">
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="sep">/</span>
+            <span class="current">Hosts</span>
+        </nav>
+
+        <!-- Page header -->
+        <section class="page-header">
+            <div class="header-top">
+                <div class="org-name-block">
+                    <h1 class="org-name">Livestock hosts</h1>
+                    <p class="org-strain">
+                        Five host species indexed · <strong>{{ "{:,}".format(total_strains) }}</strong> strains in total
+                    </p>
+                </div>
+            </div>
+            <p class="org-desc">
+                LSmicro groups pathogen genomes by the livestock host they were isolated from. Select a host
+                to see the microbial species recovered from it and the zoonotic pathogens it carries.
+            </p>
+        </section>
+
+        <!-- § 01 Host overview -->
+        <section class="block">
+            <h2 class="section-header">Host overview <span class="count">§ 01 · Hosts</span></h2>
+
+            <div class="host-grid">
+                {% for host in hosts %}
+                <a class="host-card" href="/host/{{ host.slug }}">
+                    <span class="host-card-name">{{ host.name }}</span>
+                    <span class="host-card-sci"><em>{{ host.scientific_name }}</em></span>
+
+                    <p class="host-card-desc">{{ host.intro }}</p>
+
+                    <dl class="host-card-stats">
+                        <div class="host-stat">
+                            <dt>Strains</dt>
+                            <dd>{{ "{:,}".format(host.strains) }}</dd>
+                        </div>
+                        <div class="host-stat">
+                            <dt>Species</dt>
+                            <dd>{{ "{:,}".format(host.species_count) }}</dd>
+                        </div>
+                        <div class="host-stat">
+                            <dt>Zoonoses</dt>
+                            <dd>{{ "{:,}".format(host.zoonoses) }}</dd>
+                        </div>
+                    </dl>
+
+                    <span class="host-card-link">Browse host →</span>
+                </a>
+                {% endfor %}
+            </div>
+
+            <p class="host-note">
+                Counts are aggregated from the pathogen table by host common name. “Strains” counts all
+                indexed genomes for the host, “Species” counts distinct species names, and “Zoonoses”
+                counts strains flagged as zoonotic.
+            </p>
+        </section>
+
+    </div>
+{% endblock %}
